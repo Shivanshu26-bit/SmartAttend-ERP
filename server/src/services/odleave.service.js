@@ -46,6 +46,23 @@ const actionODRequest = async (id, status, actionedByUserId, coordinatorComment)
 
   await odLeave.save();
 
+  // Notify student
+  try {
+    const Student = require("../models/Student.model");
+    const studentProfile = await Student.findById(odLeave.student);
+    if (studentProfile) {
+      const notificationService = require("./notification.service");
+      await notificationService.createNotification({
+        recipientId: studentProfile.user,
+        title: `OD Request ${status}`,
+        message: `Your OD Leave Request for course has been ${status.toLowerCase()}. Notes: ${coordinatorComment || "None"}`,
+        type: "ALERT",
+      });
+    }
+  } catch (err) {
+    logger.error("Failed to notify student of OD leave action:", err);
+  }
+
   // If approved, retroactively update matching attendance records to ON_LEAVE
   if (status === "APPROVED") {
     await applyODToAttendanceRecords(odLeave, actionedByUserId);
@@ -72,6 +89,23 @@ const adminOverrideODRequest = async (id, status, adminUserId, adminComment) => 
   });
 
   await odLeave.save();
+
+  // Notify student
+  try {
+    const Student = require("../models/Student.model");
+    const studentProfile = await Student.findById(odLeave.student);
+    if (studentProfile) {
+      const notificationService = require("./notification.service");
+      await notificationService.createNotification({
+        recipientId: studentProfile.user,
+        title: `OD Request Overridden: ${status}`,
+        message: `Your OD Leave Request has been overridden by Admin to ${status.toLowerCase()}. Notes: ${adminComment || "None"}`,
+        type: "ALERT",
+      });
+    }
+  } catch (err) {
+    logger.error("Failed to notify student of OD leave override:", err);
+  }
 
   // Update attendance records based on the new override status
   if (status === "APPROVED") {
