@@ -6,11 +6,11 @@ import {
   CardTitle,
   CardDescription,
   CardContent,
-} from "../components/Card";
-import { Input } from "../components/Form";
-import Button from "../components/Button";
-import Alert from "../components/Alert";
-import useAuthStore from "../store/authStore";
+} from "../../components/Card";
+import { Input } from "../../components/Form";
+import Button from "../../components/Button";
+import Alert from "../../components/Alert";
+import useAuthStore from "../../store/authStore";
 
 const LoginPage = () => {
   const navigate = useNavigate();
