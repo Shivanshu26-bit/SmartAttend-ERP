@@ -51,6 +51,15 @@ const logout = async (req, res, next) => {
       context: getClientContext(req)
     });
 
+    const { logEvent } = require("../services/audit.service");
+    await logEvent({
+      req,
+      action: "auth.logout",
+      entityType: "User",
+      entityId: req.user?._id,
+      message: `User logged out. Revoke all: ${req.body.revokeAll === true}`,
+    });
+
     ApiResponse.ok(res, result, "Logout successful");
   } catch (error) {
     next(error);

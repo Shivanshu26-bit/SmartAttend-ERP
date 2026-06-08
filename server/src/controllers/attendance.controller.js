@@ -1,5 +1,6 @@
 const attendanceService = require("../services/attendance.service");
 const ApiResponse = require("../utils/ApiResponse");
+const { logEvent } = require("../services/audit.service");
 
 const listAttendanceRecords = async (req, res, next) => {
   try {
@@ -22,6 +23,12 @@ const createAttendanceRecords = async (req, res, next) => {
       req.body.records,
       req.user?.id,
     );
+    await logEvent({
+      req,
+      action: "attendance.create",
+      entityType: "AttendanceRecord",
+      message: `Bulk attendance records submitted/verified for session ${req.body.sessionId}. Record count: ${records?.length || 0}`,
+    });
     ApiResponse.created(
       res,
       records,

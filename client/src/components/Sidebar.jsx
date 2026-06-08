@@ -1,6 +1,6 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
-import { X, BarChart3, Users, BookOpen, Clock, LogOut, Building2, GraduationCap, UserCog, Calendar } from "lucide-react";
+import { X, BarChart3, Users, BookOpen, Clock, LogOut, Building2, GraduationCap, UserCog, Calendar, ShieldAlert } from "lucide-react";
 import useAuthStore from "../store/authStore";
 
 const Sidebar = ({ open, onClose }) => {
@@ -34,6 +34,7 @@ const Sidebar = ({ open, onClose }) => {
     { path: "/admin/faculties", icon: Users, label: "Faculty Profiles" },
     { path: "/admin/students", icon: GraduationCap, label: "Student Profiles" },
     { path: "/admin/od-management", icon: Calendar, label: "OD Management" },
+    { path: "/admin/audit-logs", icon: ShieldAlert, label: "Audit Logs" },
   ];
 
   let links = [];

@@ -2,6 +2,7 @@ const odLeaveService = require("../services/odleave.service");
 const Student = require("../models/Student.model");
 const ApiResponse = require("../utils/ApiResponse");
 const ApiError = require("../utils/ApiError");
+const { logEvent } = require("../services/audit.service");
 
 const submitRequest = async (req, res, next) => {
   try {
@@ -11,6 +12,13 @@ const submitRequest = async (req, res, next) => {
     }
 
     const odLeave = await odLeaveService.submitODRequest(student._id, req.body);
+    await logEvent({
+      req,
+      action: "od.submit",
+      entityType: "ODLeave",
+      entityId: odLeave._id,
+      message: `OD leave request submitted for course ${odLeave.course || ""}`,
+    });
     ApiResponse.created(res, odLeave, "OD leave request submitted successfully.");
   } catch (error) {
     next(error);
@@ -26,6 +34,13 @@ const actionRequest = async (req, res, next) => {
       req.user.id,
       comment
     );
+    await logEvent({
+      req,
+      action: `od.${status.toLowerCase()}`,
+      entityType: "ODLeave",
+      entityId: odLeave._id,
+      message: `OD request actioned: ${status}. Comment: ${comment || "None"}`,
+    });
     ApiResponse.ok(res, odLeave, `OD request successfully ${status.toLowerCase()}.`);
   } catch (error) {
     next(error);
@@ -41,6 +56,13 @@ const overrideRequest = async (req, res, next) => {
       req.user.id,
       comment
     );
+    await logEvent({
+      req,
+      action: "od.override",
+      entityType: "ODLeave",
+      entityId: odLeave._id,
+      message: `Admin override: Set status to ${status}. Comment: ${comment || "None"}`,
+    });
     ApiResponse.ok(res, odLeave, `OD request successfully overridden to ${status.toLowerCase()}.`);
   } catch (error) {
     next(error);
