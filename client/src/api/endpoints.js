@@ -131,3 +131,12 @@ export const analytics = {
   getAlerts: (params) => apiClient.get("/analytics/alerts", { params }),
   triggerWarnings: (data) => apiClient.post("/analytics/trigger-warnings", data),
 };
+
+// OD Leave endpoints
+export const odLeave = {
+  submitRequest: (data) => apiClient.post("/od-leaves", data),
+  listRequests: (query) => apiClient.get("/od-leaves", { params: query }),
+  getRequest: (id) => apiClient.get(`/od-leaves/${id}`),
+  actionRequest: (id, data) => apiClient.put(`/od-leaves/${id}/action`, data),
+  overrideRequest: (id, data) => apiClient.put(`/od-leaves/${id}/override`, data),
+};
