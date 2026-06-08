@@ -301,6 +301,15 @@ const normalizeAttendanceRecord = async (session, record, recordedBy) => {
     baseRecord.enrollment = enrollment._id;
   }
 
+  if (baseRecord.status === "ABSENT") {
+    const odleaveService = require("./odleave.service");
+    const hasOD = await odleaveService.hasApprovedOD(baseRecord.student, session.course, session.sessionDate);
+    if (hasOD) {
+      baseRecord.status = "ON_LEAVE";
+      baseRecord.reason = "Approved OD Leave exception applied";
+    }
+  }
+
   return baseRecord;
 };
 

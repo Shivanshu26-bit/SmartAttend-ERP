@@ -25,7 +25,7 @@ const getAdminDashboardStats = async (req, res, next) => {
           present: {
             $sum: {
               $cond: [
-                { $in: ["$status", ["PRESENT", "LATE"]] },
+                { $in: ["$status", ["PRESENT", "LATE", "ON_LEAVE", "EXCUSED"]] },
                 1,
                 0
               ]
@@ -83,7 +83,7 @@ const getAttendanceReports = async (req, res, next) => {
           present: {
             $sum: {
               $cond: [
-                { $in: ["$status", ["PRESENT", "LATE"]] },
+                { $in: ["$status", ["PRESENT", "LATE", "ON_LEAVE", "EXCUSED"]] },
                 1,
                 0
               ]
@@ -137,7 +137,7 @@ const getAttendanceReports = async (req, res, next) => {
           present: {
             $sum: {
               $cond: [
-                { $in: ["$status", ["PRESENT", "LATE"]] },
+                { $in: ["$status", ["PRESENT", "LATE", "ON_LEAVE", "EXCUSED"]] },
                 1,
                 0
               ]
@@ -173,7 +173,7 @@ const getAttendanceReports = async (req, res, next) => {
           present: {
             $sum: {
               $cond: [
-                { $in: ["$status", ["PRESENT", "LATE"]] },
+                { $in: ["$status", ["PRESENT", "LATE", "ON_LEAVE", "EXCUSED"]] },
                 1,
                 0
               ]
@@ -227,7 +227,7 @@ const getAttendanceReports = async (req, res, next) => {
           present: {
             $sum: {
               $cond: [
-                { $in: ["$status", ["PRESENT", "LATE"]] },
+                { $in: ["$status", ["PRESENT", "LATE", "ON_LEAVE", "EXCUSED"]] },
                 1,
                 0
               ]
@@ -310,7 +310,7 @@ const getLowAttendanceAlerts = async (req, res, next) => {
           present: {
             $sum: {
               $cond: [
-                { $in: ["$status", ["PRESENT", "LATE"]] },
+                { $in: ["$status", ["PRESENT", "LATE", "ON_LEAVE", "EXCUSED"]] },
                 1,
                 0
               ]
@@ -396,7 +396,7 @@ const triggerLowAttendanceWarnings = async (req, res, next) => {
           present: {
             $sum: {
               $cond: [
-                { $in: ["$status", ["PRESENT", "LATE"]] },
+                { $in: ["$status", ["PRESENT", "LATE", "ON_LEAVE", "EXCUSED"]] },
                 1,
                 0
               ]

@@ -14,6 +14,7 @@ const faceRoutes = require("./face.routes");
 const livenessRoutes = require("./liveness.routes");
 const userRoutes = require("./user.routes");
 const analyticsRoutes = require("./analytics.routes");
+const odLeaveRoutes = require("./odleave.routes");
 
 const router = express.Router();
 
@@ -32,5 +33,6 @@ router.use("/face", faceRoutes);
 router.use("/liveness", livenessRoutes);
 router.use("/users", userRoutes);
 router.use("/analytics", analyticsRoutes);
+router.use("/od-leaves", odLeaveRoutes);
 
 module.exports = router;
