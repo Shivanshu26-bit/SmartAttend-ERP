@@ -2,6 +2,7 @@ const { Server } = require("socket.io");
 const jwtConfig = require("../config/jwt");
 const User = require("../models/User.model");
 const logger = require("../utils/logger");
+const env = require("../config/env");
 
 let io = null;
 
@@ -11,7 +12,7 @@ const initSocket = (httpServer) => {
   logger.info("Initializing Socket.io server...");
   io = new Server(httpServer, {
     cors: {
-      origin: "*", // Allow all origins for compatibility, or customize via process.env.CORS_ORIGINS
+      origin: process.env.CLIENT_URL || env.appUrl || "*",
       methods: ["GET", "POST"],
     },
   });
