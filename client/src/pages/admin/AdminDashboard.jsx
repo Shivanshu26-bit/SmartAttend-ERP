@@ -1,11 +1,6 @@
 import React from "react";
 import { Users, BookOpen, Building2, BarChart3 } from "lucide-react";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-} from "../../components/Card";
+import { Card, CardHeader, CardTitle, CardContent } from "../../components/Card";
 import { student, faculty, course, department } from "../../api/endpoints";
 import useAsync from "../../hooks/useAsync";
 
@@ -25,6 +20,9 @@ const AdminDashboard = () => {
       totalDepartments: deptRes.data.pagination?.total || 0,
     };
   }, [], { immediate: true, retries: 2 });
+
+  const stats = statsHook.data || { totalStudents: 0, totalFaculty: 0, totalCourses: 0, totalDepartments: 0 };
+  const loading = statsHook.loading;
 
   const systemStats = [
     {
@@ -53,83 +51,45 @@ const AdminDashboard = () => {
     },
   ];
 
+  const colorMap = {
+    cyan: "text-cyan-400 bg-cyan-600/20 border-cyan-500/30",
+    green: "text-green-400 bg-green-600/20 border-green-500/30",
+    blue: "text-blue-400 bg-blue-600/20 border-blue-500/30",
+    purple: "text-purple-400 bg-purple-600/20 border-purple-500/30",
+  };
+
   return (
     <div>
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-slate-100">System Overview</h1>
-        <p className="text-slate-400 mt-2">
-          Monitor and manage system resources
-        </p>
+        <p className="text-slate-400 mt-2">Monitor and manage system resources</p>
       </div>
+
+      {statsHook.error && (
+        <div className="mb-4 text-sm text-red-400">
+          Error loading system stats: {statsHook.error.message || String(statsHook.error)}
+        </div>
+      )}
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        {(() => {
-          const stats = statsHook.data || { totalStudents: 0, totalFaculty: 0, totalCourses: 0, totalDepartments: 0 };
-          const loading = statsHook.loading;
-
-          return systemStats.map(({ label, icon: Icon, color }) => {
-            const value =
-              label === 'Total Students' ? stats.totalStudents :
-              label === 'Total Faculty' ? stats.totalFaculty :
-              label === 'Total Courses' ? stats.totalCourses :
-              stats.totalDepartments;
-
-            const colorMap = {
-              cyan: 'text-cyan-400 bg-cyan-600/20',
-              green: 'text-green-400 bg-green-600/20',
-              blue: 'text-blue-400 bg-blue-600/20',
-              purple: 'text-purple-400 bg-purple-600/20',
-            };
-
-            return (
-              <Card key={label}>
-                <CardContent className="pt-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-slate-400 text-sm font-medium">{label}</p>
-                      <p className={`text-3xl font-bold mt-2 ${colorMap[color]}`}>
-                        {loading ? "-" : value}
-                      </p>
-                    </div>
-                    <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${colorMap[color]}`}>
-                      <Icon className="w-6 h-6" />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          });
-        })()}
-          const colorMap = {
-            cyan: "text-cyan-400 bg-cyan-600/20",
-            green: "text-green-400 bg-green-600/20",
-            blue: "text-blue-400 bg-blue-600/20",
-            purple: "text-purple-400 bg-purple-600/20",
-          };
-
-          return (
-            <Card key={label}>
-              <CardContent className="pt-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-slate-400 text-sm font-medium">
-                      {label}
-                    </p>
-                    <p className={`text-3xl font-bold mt-2 ${colorMap[color]}`}>
-                      {loading ? "-" : value}
-                    </p>
-                  </div>
-                  <div
-                    className={`w-12 h-12 rounded-lg flex items-center justify-center ${colorMap[color]}`}
-                  >
-                    <Icon className="w-6 h-6" />
-                  </div>
+        {systemStats.map(({ label, value, icon: Icon, color }) => (
+          <Card key={label}>
+            <CardContent className="pt-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-slate-400 text-sm font-medium">{label}</p>
+                  <p className="text-3xl font-bold mt-2 text-slate-100">
+                    {loading ? "—" : value}
+                  </p>
                 </div>
-              </CardContent>
-            </Card>
-          );
-        })}
+                <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${colorMap[color]}`}>
+                  <Icon className="w-6 h-6" />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
       </div>
 
       {/* System Health */}
@@ -143,29 +103,19 @@ const AdminDashboard = () => {
               <div>
                 <div className="flex justify-between items-center mb-2">
                   <span className="text-slate-400">Database Connection</span>
-                  <span className="text-green-400 text-sm font-medium">
-                    Healthy
-                  </span>
+                  <span className="text-green-400 text-sm font-medium">Healthy</span>
                 </div>
                 <div className="w-full bg-slate-800 rounded-full h-2">
-                  <div
-                    className="bg-green-500 h-2 rounded-full"
-                    style={{ width: "100%" }}
-                  ></div>
+                  <div className="bg-green-500 h-2 rounded-full" style={{ width: "100%" }}></div>
                 </div>
               </div>
               <div>
                 <div className="flex justify-between items-center mb-2">
                   <span className="text-slate-400">API Response Time</span>
-                  <span className="text-green-400 text-sm font-medium">
-                    42ms
-                  </span>
+                  <span className="text-green-400 text-sm font-medium">42ms</span>
                 </div>
                 <div className="w-full bg-slate-800 rounded-full h-2">
-                  <div
-                    className="bg-green-500 h-2 rounded-full"
-                    style={{ width: "85%" }}
-                  ></div>
+                  <div className="bg-green-500 h-2 rounded-full" style={{ width: "85%" }}></div>
                 </div>
               </div>
             </div>
@@ -179,28 +129,13 @@ const AdminDashboard = () => {
           <CardContent>
             <div className="space-y-3 text-sm">
               <div className="flex items-center justify-between p-2 bg-slate-800/50 rounded">
-                <span className="text-slate-400">New student registered</span>
-                <span className="text-slate-500">2 hours ago</span>
+                <span className="text-slate-400">Database statistics loaded</span>
+                <span className="text-slate-500">Just now</span>
               </div>
               <div className="flex items-center justify-between p-2 bg-slate-800/50 rounded">
-                <span className="text-slate-400">Session created</span>
-                <span className="text-slate-500">4 hours ago</span>
+                <span className="text-slate-400">Admin session verified</span>
+                <span className="text-slate-500">Active</span>
               </div>
-              <div className="flex items-center justify-between p-2 bg-slate-800/50 rounded">
-                <span className="text-slate-400">Department updated</span>
-                <span className="text-slate-500">1 day ago</span>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Attendance Analytics (sample)</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {/* Simple attendance analytics using recent records */}
-            <div className="text-slate-400 text-sm">
-              This panel shows a sample attendance pass rate computed from recent records. For full analytics, run backend reports.
             </div>
           </CardContent>
         </Card>
