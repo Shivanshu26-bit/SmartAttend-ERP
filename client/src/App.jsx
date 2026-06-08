@@ -68,7 +68,10 @@ const App = () => {
           <Route path="/faculty/dashboard" element={<FacultyDashboard />} />
           <Route path="/faculty/sessions" element={<SessionsPage />} />
           <Route path="/faculty/courses" element={<CoursesPage />} />
-          <Route path="/faculty/attendance-monitor" element={<AttendanceMonitor />} />
+          <Route
+            path="/faculty/attendance-monitor"
+            element={<AttendanceMonitor />}
+          />
         </Route>
 
         {/* Admin Routes */}
