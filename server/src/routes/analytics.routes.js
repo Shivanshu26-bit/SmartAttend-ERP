@@ -4,7 +4,8 @@ const { requireAdmin } = require("../middleware/role.middleware");
 const {
   getAdminDashboardStats,
   getAttendanceReports,
-  getLowAttendanceAlerts
+  getLowAttendanceAlerts,
+  triggerLowAttendanceWarnings
 } = require("../controllers/analytics.controller");
 
 const router = express.Router();
@@ -15,5 +16,6 @@ router.use(requireAdmin);
 router.get("/dashboard-stats", getAdminDashboardStats);
 router.get("/reports", getAttendanceReports);
 router.get("/alerts", getLowAttendanceAlerts);
+router.post("/trigger-warnings", triggerLowAttendanceWarnings);
 
 module.exports = router;

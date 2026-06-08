@@ -171,6 +171,13 @@ const schema = Joi.object({
     .default("generic"),
   ERP_SYNC_BASE_URL: Joi.string().uri().allow("").default(""),
   ERP_SYNC_API_KEY: Joi.string().allow("").default(""),
+
+  SMTP_HOST: Joi.string().trim().allow("").default(""),
+  SMTP_PORT: Joi.number().port().default(2525),
+  SMTP_USER: Joi.string().trim().allow("").default(""),
+  SMTP_PASS: Joi.string().allow("").default(""),
+  SMTP_FROM: Joi.string().trim().default("noreply@smartattend.edu"),
+  SMTP_SECURE: Joi.boolean().default(false),
 }).unknown(true);
 
 const { value, error } = schema.validate(process.env, {
@@ -254,6 +261,14 @@ const env = Object.freeze({
     provider: value.ERP_SYNC_PROVIDER,
     baseUrl: value.ERP_SYNC_BASE_URL,
     apiKey: value.ERP_SYNC_API_KEY,
+  },
+  mail: {
+    smtpHost: value.SMTP_HOST,
+    smtpPort: value.SMTP_PORT,
+    smtpUser: value.SMTP_USER,
+    smtpPass: value.SMTP_PASS,
+    smtpFrom: value.SMTP_FROM,
+    smtpSecure: value.SMTP_SECURE,
   },
 });
 

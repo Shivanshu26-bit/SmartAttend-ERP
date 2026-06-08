@@ -358,8 +358,96 @@ const getLowAttendanceAlerts = async (req, res, next) => {
   }
 };
 
+const triggerLowAttendanceWarnings = async (req, res, next) => {
+  try {
+    const threshold = Number(req.body.threshold) || 75;
+    const notificationService = require("../services/notification.service");
+
+    const lowAttendanceStudents = await AttendanceRecord.aggregate([
+      { $match: { isDeleted: false } },
+      {
+        $lookup: {
+          from: "students",
+          localField: "student",
+          foreignField: "_id",
+          as: "studentInfo"
+        }
+      },
+      { $unwind: "$studentInfo" },
+      { $match: { "studentInfo.isDeleted": false } },
+      {
+        $lookup: {
+          from: "users",
+          localField: "studentInfo.user",
+          foreignField: "_id",
+          as: "userInfo"
+        }
+      },
+      { $unwind: "$userInfo" },
+      {
+        $group: {
+          _id: "$studentInfo._id",
+          rollNumber: { $first: "$studentInfo.rollNumber" },
+          firstName: { $first: "$userInfo.firstName" },
+          lastName: { $first: "$userInfo.lastName" },
+          email: { $first: "$userInfo.email" },
+          user: { $first: "$userInfo" },
+          total: { $sum: 1 },
+          present: {
+            $sum: {
+              $cond: [
+                { $in: ["$status", ["PRESENT", "LATE"]] },
+                1,
+                0
+              ]
+            }
+          }
+        }
+      },
+      {
+        $project: {
+          rollNumber: 1,
+          firstName: 1,
+          lastName: 1,
+          email: 1,
+          user: 1,
+          percentage: {
+            $cond: [
+              { $eq: ["$total", 0] },
+              100,
+              { $multiply: [{ $divide: ["$present", "$total"] }, 100] }
+            ]
+          }
+        }
+      },
+      { $match: { percentage: { $lt: threshold } } }
+    ]);
+
+    for (const student of lowAttendanceStudents) {
+      const studentRec = {
+        _id: student._id,
+        user: student.user
+      };
+      await notificationService.sendLowAttendanceWarning(
+        studentRec,
+        "General Courses",
+        Number(student.percentage.toFixed(1))
+      );
+    }
+
+    ApiResponse.ok(
+      res,
+      { count: lowAttendanceStudents.length },
+      "Low attendance warning notifications triggered successfully"
+    );
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getAdminDashboardStats,
   getAttendanceReports,
-  getLowAttendanceAlerts
+  getLowAttendanceAlerts,
+  triggerLowAttendanceWarnings
 };

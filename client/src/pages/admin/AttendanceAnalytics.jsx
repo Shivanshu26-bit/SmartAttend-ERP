@@ -32,6 +32,27 @@ const AttendanceAnalytics = () => {
       s.departmentName?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  const [sendingWarnings, setSendingWarnings] = useState(false);
+  const [successMessage, setSuccessMessage] = useState("");
+  const [warnError, setWarnError] = useState("");
+
+  const handleTriggerWarnings = async () => {
+    if (!window.confirm(`Are you sure you want to send warning notifications to all students below ${threshold}%?`)) {
+      return;
+    }
+    setSendingWarnings(true);
+    setSuccessMessage("");
+    setWarnError("");
+    try {
+      const res = await analytics.triggerWarnings({ threshold });
+      setSuccessMessage(`Successfully dispatched low-attendance warnings to ${res.data.data.count} students.`);
+    } catch (err) {
+      setWarnError(err.response?.data?.message || "Failed to trigger warnings");
+    } finally {
+      setSendingWarnings(false);
+    }
+  };
+
   return (
     <div>
       <div className="mb-8 flex items-center justify-between">
@@ -39,16 +60,43 @@ const AttendanceAnalytics = () => {
           <h1 className="text-3xl font-bold text-slate-100">Attendance Analytics & Alerts</h1>
           <p className="text-slate-400 mt-2">Identify and monitor students falling below attendance requirements</p>
         </div>
-        <Button
-          variant="secondary"
-          className="gap-2"
-          onClick={() => alertsHook.execute()}
-          disabled={loading}
-        >
-          <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
-          Refresh
-        </Button>
+        <div className="flex gap-3">
+          <Button
+            variant="primary"
+            className="gap-2 bg-amber-600 hover:bg-amber-700 text-slate-900 font-bold"
+            onClick={handleTriggerWarnings}
+            disabled={sendingWarnings || loading}
+          >
+            <AlertTriangle className="w-4 h-4" />
+            {sendingWarnings ? "Sending..." : "Dispatch Warnings"}
+          </Button>
+          <Button
+            variant="secondary"
+            className="gap-2"
+            onClick={() => {
+              setSuccessMessage("");
+              setWarnError("");
+              alertsHook.execute();
+            }}
+            disabled={loading}
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
+            Refresh
+          </Button>
+        </div>
       </div>
+
+      {successMessage && (
+        <Alert type="success" className="mb-6">
+          {successMessage}
+        </Alert>
+      )}
+
+      {warnError && (
+        <Alert type="error" className="mb-6">
+          {warnError}
+        </Alert>
+      )}
 
       {error && (
         <Alert type="error" className="mb-6">

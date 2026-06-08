@@ -129,4 +129,5 @@ export const analytics = {
   getDashboardStats: () => apiClient.get("/analytics/dashboard-stats"),
   getReports: () => apiClient.get("/analytics/reports"),
   getAlerts: (params) => apiClient.get("/analytics/alerts", { params }),
+  triggerWarnings: (data) => apiClient.post("/analytics/trigger-warnings", data),
 };

@@ -545,6 +545,12 @@ const requestPasswordReset = async ({ email, context = {} }) => {
     message: "Password reset token created"
   });
 
+  const resetUrl = `${env.appUrl}/password-reset/confirm?token=${resetToken}`;
+  const notificationService = require("./notification.service");
+  notificationService.sendPasswordReset(user, resetUrl).catch((err) => {
+    logger.error("Failed to send password reset email:", err);
+  });
+
   return {
     accepted: true,
     resetToken: env.isProduction ? undefined : resetToken

@@ -2,6 +2,11 @@ const SessionRepository = require("../repositories/session.repository");
 const ApiError = require("../utils/ApiError");
 const AttendanceSession = require("../models/AttendanceSession.model");
 
+const Enrollment = require("../models/Enrollment.model");
+const Course = require("../models/Course.model");
+const notificationService = require("./notification.service");
+const logger = require("../utils/logger");
+
 const normalizePaginationOptions = (query) => ({
   page: Number(query.page) || 1,
   limit: Math.min(Math.max(Number(query.limit) || 20, 1), 100),
@@ -61,7 +66,44 @@ const createSession = async (payload, userId) => {
     status: payload.status || AttendanceSession.statuses.SCHEDULED,
   };
 
-  return SessionRepository.create(sessionData);
+  const session = await SessionRepository.create(sessionData);
+
+  // Trigger notifications asynchronously
+  (async () => {
+    try {
+      const courseRec = await Course.findById(session.course);
+      const courseName = courseRec ? courseRec.name : "Scheduled Course";
+
+      const enrollments = await Enrollment.find({
+        course: session.course,
+        academicTerm: session.academicTerm,
+        section: session.section,
+        status: "ENROLLED",
+        isDeleted: false
+      }).populate({
+        path: "student",
+        populate: { path: "user" }
+      });
+
+      const sessionDetails = {
+        date: session.sessionDate ? new Date(session.sessionDate).toLocaleDateString() : "TBD",
+        startTime: session.startTime,
+        endTime: session.endTime,
+        type: session.sessionType,
+        location: session.location,
+      };
+
+      for (const enrollment of enrollments) {
+        if (enrollment.student) {
+          await notificationService.sendSessionCreated(enrollment.student, courseName, sessionDetails);
+        }
+      }
+    } catch (err) {
+      logger.error("Failed to send session creation notifications:", err);
+    }
+  })();
+
+  return session;
 };
 
 const getSessionById = async (id) => {
