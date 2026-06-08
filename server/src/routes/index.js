@@ -13,6 +13,7 @@ const gpsRoutes = require("./gps.routes");
 const faceRoutes = require("./face.routes");
 const livenessRoutes = require("./liveness.routes");
 const userRoutes = require("./user.routes");
+const analyticsRoutes = require("./analytics.routes");
 
 const router = express.Router();
 
@@ -30,5 +31,6 @@ router.use("/gps", gpsRoutes);
 router.use("/face", faceRoutes);
 router.use("/liveness", livenessRoutes);
 router.use("/users", userRoutes);
+router.use("/analytics", analyticsRoutes);
 
 module.exports = router;
