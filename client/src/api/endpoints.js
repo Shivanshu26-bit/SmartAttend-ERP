@@ -106,3 +106,12 @@ export const liveness = {
     apiClient.get("/liveness/attempts", { params: query }),
   getAttempt: (id) => apiClient.get(`/liveness/attempts/${id}`),
 };
+
+// User endpoints
+export const user = {
+  listUsers: (query) => apiClient.get("/users", { params: query }),
+  getUser: (id) => apiClient.get(`/users/${id}`),
+  createUser: (data) => apiClient.post("/users", data),
+  updateUser: (id, data) => apiClient.put(`/users/${id}`, data),
+  deleteUser: (id) => apiClient.delete(`/users/${id}`),
+};
