@@ -17,6 +17,7 @@ const analyticsRoutes = require("./analytics.routes");
 const odLeaveRoutes = require("./odleave.routes");
 const auditRoutes = require("./audit.routes");
 const notificationRoutes = require("./notification.routes");
+const reportRoutes = require("./report.routes");
 
 const router = express.Router();
 
@@ -38,5 +39,6 @@ router.use("/analytics", analyticsRoutes);
 router.use("/od-leaves", odLeaveRoutes);
 router.use("/audit-logs", auditRoutes);
 router.use("/notifications", notificationRoutes);
+router.use("/reports", reportRoutes);
 
 module.exports = router;
