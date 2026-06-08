@@ -9,6 +9,9 @@ const enrollmentRoutes = require("./enrollment.routes");
 const timetableRoutes = require("./timetable.routes");
 const sessionRoutes = require("./session.routes");
 const attendanceRoutes = require("./attendance.routes");
+const gpsRoutes = require("./gps.routes");
+const faceRoutes = require("./face.routes");
+const livenessRoutes = require("./liveness.routes");
 
 const router = express.Router();
 
@@ -22,5 +25,8 @@ router.use("/enrollments", enrollmentRoutes);
 router.use("/timetables", timetableRoutes);
 router.use("/sessions", sessionRoutes);
 router.use("/attendance", attendanceRoutes);
+router.use("/gps", gpsRoutes);
+router.use("/face", faceRoutes);
+router.use("/liveness", livenessRoutes);
 
 module.exports = router;
