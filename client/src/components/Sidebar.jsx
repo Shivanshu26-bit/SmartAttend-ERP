@@ -24,6 +24,8 @@ const Sidebar = ({ open, onClose }) => {
 
   const adminLinks = [
     { path: "/admin/dashboard", icon: BarChart3, label: "Dashboard" },
+    { path: "/admin/analytics", icon: BarChart3, label: "Analytics" },
+    { path: "/admin/reports", icon: Clock, label: "Reports" },
     { path: "/admin/users", icon: UserCog, label: "Users" },
     { path: "/admin/departments", icon: Building2, label: "Departments" },
     { path: "/admin/courses", icon: BookOpen, label: "Courses" },

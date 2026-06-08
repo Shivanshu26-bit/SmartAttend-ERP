@@ -1,27 +1,23 @@
 import React from "react";
-import { Users, BookOpen, Building2, BarChart3 } from "lucide-react";
+import { Users, BookOpen, Building2, BarChart3, Clock, Percent } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "../../components/Card";
-import { student, faculty, course, department } from "../../api/endpoints";
+import { analytics } from "../../api/endpoints";
 import useAsync from "../../hooks/useAsync";
 
 const AdminDashboard = () => {
   const statsHook = useAsync(async () => {
-    const [studentRes, facultyRes, courseRes, deptRes] = await Promise.all([
-      student.listStudents({ limit: 1, page: 1 }),
-      faculty.listFaculty({ limit: 1, page: 1 }),
-      course.listCourses({ limit: 1, page: 1 }),
-      department.listDepartments({ limit: 1, page: 1 }),
-    ]);
-
-    return {
-      totalStudents: studentRes.data.pagination?.total || 0,
-      totalFaculty: facultyRes.data.pagination?.total || 0,
-      totalCourses: courseRes.data.pagination?.total || 0,
-      totalDepartments: deptRes.data.pagination?.total || 0,
-    };
+    const res = await analytics.getDashboardStats();
+    return res.data.data;
   }, [], { immediate: true, retries: 2 });
 
-  const stats = statsHook.data || { totalStudents: 0, totalFaculty: 0, totalCourses: 0, totalDepartments: 0 };
+  const stats = statsHook.data || {
+    totalStudents: 0,
+    totalFaculty: 0,
+    totalCourses: 0,
+    totalDepartments: 0,
+    activeSessions: 0,
+    overallAttendance: 100
+  };
   const loading = statsHook.loading;
 
   const systemStats = [
@@ -49,6 +45,18 @@ const AdminDashboard = () => {
       icon: Building2,
       color: "purple",
     },
+    {
+      label: "Active Sessions",
+      value: stats.activeSessions,
+      icon: Clock,
+      color: "yellow",
+    },
+    {
+      label: "Overall Attendance",
+      value: `${stats.overallAttendance}%`,
+      icon: Percent,
+      color: "orange",
+    },
   ];
 
   const colorMap = {
@@ -56,6 +64,8 @@ const AdminDashboard = () => {
     green: "text-green-400 bg-green-600/20 border-green-500/30",
     blue: "text-blue-400 bg-blue-600/20 border-blue-500/30",
     purple: "text-purple-400 bg-purple-600/20 border-purple-500/30",
+    yellow: "text-yellow-400 bg-yellow-600/20 border-yellow-500/30",
+    orange: "text-orange-400 bg-orange-600/20 border-orange-500/30",
   };
 
   return (
@@ -72,7 +82,7 @@ const AdminDashboard = () => {
       )}
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
         {systemStats.map(({ label, value, icon: Icon, color }) => (
           <Card key={label}>
             <CardContent className="pt-6">

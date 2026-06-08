@@ -123,3 +123,10 @@ export const academicTerm = {
   createAcademicTerm: (data) => apiClient.post("/academic-terms", data),
   updateAcademicTerm: (id, data) => apiClient.put(`/academic-terms/${id}`, data),
 };
+
+// Analytics endpoints
+export const analytics = {
+  getDashboardStats: () => apiClient.get("/analytics/dashboard-stats"),
+  getReports: () => apiClient.get("/analytics/reports"),
+  getAlerts: (params) => apiClient.get("/analytics/alerts", { params }),
+};
