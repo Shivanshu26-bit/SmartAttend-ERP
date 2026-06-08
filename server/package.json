@@ -1,0 +1,16 @@
+{
+  "name": "smartattend-erp-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SmartAttend ERP backend API server.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
+    "test": "jest"
+  },
+  "engines": {
+    "node": ">=20.11.0",
+    "npm": ">=10.0.0"
+  }
+}
