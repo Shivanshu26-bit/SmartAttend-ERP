@@ -32,6 +32,10 @@ const StudentsPage = () => {
   const [formError, setFormError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const limit = 10;
+
   useEffect(() => {
     loadInitialData();
   }, []);
@@ -41,11 +45,12 @@ const StudentsPage = () => {
     setError(null);
     try {
       const [studentsRes, deptsRes, usersRes] = await Promise.all([
-        student.listStudents({ limit: 100, search: searchTerm }),
+        student.listStudents({ limit, page: currentPage, search: searchTerm }),
         department.listDepartments({ limit: 100 }),
         user.listUsers({ role: "STUDENT" }),
       ]);
       setStudents(studentsRes.data.data || []);
+      setTotalPages(studentsRes.data.pagination?.pages || 1);
       setDepartments(deptsRes.data.data || []);
       setUsers(usersRes.data.data || []);
 
@@ -62,12 +67,13 @@ const StudentsPage = () => {
     }
   };
 
-  const loadStudentsOnly = async () => {
+  const loadStudentsOnly = async (pageToLoad = currentPage) => {
     setLoading(true);
     setError(null);
     try {
-      const res = await student.listStudents({ limit: 100, search: searchTerm });
+      const res = await student.listStudents({ limit, page: pageToLoad, search: searchTerm });
       setStudents(res.data.data || []);
+      setTotalPages(res.data.pagination?.pages || 1);
     } catch (err) {
       setError(err.response?.data?.message || "Failed to load student catalog");
     } finally {
@@ -77,7 +83,13 @@ const StudentsPage = () => {
 
   const handleSearch = (e) => {
     e.preventDefault();
-    loadStudentsOnly();
+    setCurrentPage(1);
+    loadStudentsOnly(1);
+  };
+
+  const handlePageChange = (newPage) => {
+    setCurrentPage(newPage);
+    loadStudentsOnly(newPage);
   };
 
   const openAddModal = () => {
@@ -265,6 +277,32 @@ const StudentsPage = () => {
                   ))}
                 </tbody>
               </table>
+
+              {totalPages > 1 && (
+                <div className="flex items-center justify-between border-t border-slate-800 pt-4 mt-4">
+                  <span className="text-sm text-slate-400">
+                    Page {currentPage} of {totalPages}
+                  </span>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={currentPage <= 1}
+                      onClick={() => handlePageChange(currentPage - 1)}
+                    >
+                      Previous
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={currentPage >= totalPages}
+                      onClick={() => handlePageChange(currentPage + 1)}
+                    >
+                      Next
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </CardContent>
