@@ -1,4 +1,5 @@
 const Joi = require("joi");
+const env = require("../config/env");
 const AttendanceRecord = require("../models/AttendanceRecord.model");
 const {
   validateBody,
@@ -6,6 +7,8 @@ const {
   validateQuery,
   objectId,
 } = require("./base.validator");
+
+const FACE_DESCRIPTOR_LENGTH = env.attendance.faceDescriptorDimensions;
 
 const idParamSchema = Joi.object({
   id: objectId.required(),
@@ -24,17 +27,35 @@ const listAttendanceQuerySchema = Joi.object({
   sort: Joi.string().trim().default("recordedAt"),
 });
 
+const verificationPayloadSchema = Joi.object({
+  descriptor: Joi.array()
+    .items(Joi.number().min(0).max(1))
+    .length(FACE_DESCRIPTOR_LENGTH)
+    .required(),
+  latitude: Joi.number().min(-90).max(90).required(),
+  longitude: Joi.number().min(-180).max(180).required(),
+  geofenceId: objectId.allow(null),
+  timetableId: objectId.allow(null),
+  facultyId: objectId.allow(null),
+  livenessAttemptId: objectId.required(),
+}).required();
+
 const attendanceRecordSchema = Joi.object({
   enrollment: objectId.allow(null),
   student: objectId.required(),
   status: Joi.string()
     .valid(...Object.values(AttendanceRecord.statuses))
-    .required(),
+    .when("verification", {
+      is: Joi.exist(),
+      then: Joi.forbidden(),
+      otherwise: Joi.required(),
+    }),
   reason: Joi.string().trim().max(400).allow(null, ""),
   recordedAt: Joi.date().iso().allow(null),
   metadata: Joi.object()
     .pattern(Joi.string().trim().min(1), Joi.any())
     .allow(null),
+  verification: verificationPayloadSchema.optional(),
 });
 
 const createAttendanceRecordsSchema = Joi.object({

@@ -25,7 +25,7 @@ const createAttendanceRecords = async (req, res, next) => {
     ApiResponse.created(
       res,
       records,
-      "Attendance records created successfully",
+      "Attendance records verified and created successfully",
     );
   } catch (error) {
     next(error);

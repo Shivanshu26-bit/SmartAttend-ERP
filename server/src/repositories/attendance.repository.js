@@ -20,6 +20,13 @@ class AttendanceRepository extends BaseRepository {
       ...options,
     });
   }
+
+  findBySessionAndStudent(sessionId, studentId, options = {}) {
+    return this.findOne(
+      { attendanceSession: sessionId, student: studentId },
+      options,
+    );
+  }
 }
 
 module.exports = new AttendanceRepository();

@@ -1,7 +1,18 @@
 const AttendanceRepository = require("../repositories/attendance.repository");
 const SessionRepository = require("../repositories/session.repository");
+const EnrollmentRepository = require("../repositories/enrollment.repository");
+const LivenessRepository = require("../repositories/liveness.repository");
+const FaceRecognitionService = require("../services/faceRecognition.service");
+const gpsService = require("../services/gps.service");
 const AttendanceSession = require("../models/AttendanceSession.model");
+const Enrollment = require("../models/Enrollment.model");
+const LivenessAttempt = require("../models/LivenessAttempt.model");
+const AttendanceRecord = require("../models/AttendanceRecord.model");
 const ApiError = require("../utils/ApiError");
+const env = require("../config/env");
+
+const MAX_GPS_DISTANCE_METERS = 30;
+const FACE_MATCH_THRESHOLD = 0.82;
 
 const normalizePaginationOptions = (query) => ({
   page: Number(query.page) || 1,
@@ -9,6 +20,289 @@ const normalizePaginationOptions = (query) => ({
   sort: query.sort || "recordedAt",
   lean: true,
 });
+
+const buildAuditEntry = (step, passed, details = {}) => ({
+  step,
+  passed,
+  details,
+  timestamp: new Date().toISOString(),
+});
+
+const verifyOpenSession = async (sessionId) => {
+  const session = await SessionRepository.requireById(sessionId);
+
+  if (session.status !== AttendanceSession.statuses.OPEN) {
+    throw ApiError.badRequest(
+      "Attendance session must be OPEN to mark attendance.",
+      {
+        sessionId,
+        status: session.status,
+      },
+    );
+  }
+
+  return session;
+};
+
+const resolveStudentEnrollment = async (session, studentId, enrollmentId) => {
+  let enrollment = null;
+
+  if (enrollmentId) {
+    enrollment = await EnrollmentRepository.requireById(enrollmentId, {
+      lean: true,
+    });
+
+    if (enrollment.student.toString() !== studentId.toString()) {
+      throw ApiError.badRequest(
+        "The provided enrollment does not belong to the student.",
+        { studentId, enrollmentId },
+      );
+    }
+
+    if (enrollment.course.toString() !== session.course.toString()) {
+      throw ApiError.badRequest(
+        "The provided enrollment is not for the session course.",
+        { sessionId: session._id, enrollmentId },
+      );
+    }
+
+    if (
+      enrollment.academicTerm.toString() !== session.academicTerm.toString()
+    ) {
+      throw ApiError.badRequest(
+        "The provided enrollment does not match the session academic term.",
+        { sessionId: session._id, enrollmentId },
+      );
+    }
+
+    if (enrollment.section.toUpperCase() !== session.section.toUpperCase()) {
+      throw ApiError.badRequest(
+        "The provided enrollment does not match the session section.",
+        { sessionId: session._id, enrollmentId },
+      );
+    }
+  } else {
+    enrollment = await EnrollmentRepository.findOne({
+      student: studentId,
+      course: session.course,
+      academicTerm: session.academicTerm,
+      section: session.section,
+      status: Enrollment.statuses.ENROLLED,
+    });
+  }
+
+  if (!enrollment) {
+    throw ApiError.badRequest(
+      "Student is not enrolled in the course section for this session.",
+      { studentId, sessionId: session._id },
+    );
+  }
+
+  if (enrollment.status !== Enrollment.statuses.ENROLLED) {
+    throw ApiError.badRequest(
+      "Student enrollment is not active for this session.",
+      { enrollmentId: enrollment._id, status: enrollment.status },
+    );
+  }
+
+  return enrollment;
+};
+
+const validateLivenessAttempt = async ({
+  livenessAttemptId,
+  studentId,
+  sessionId,
+}) => {
+  const attempt = await LivenessRepository.requireById(livenessAttemptId, {
+    lean: true,
+  });
+
+  if (attempt.student.toString() !== studentId.toString()) {
+    throw ApiError.badRequest(
+      "Liveness attempt does not belong to the claimed student.",
+      { studentId, livenessAttemptId },
+    );
+  }
+
+  if (
+    attempt.attendanceSession &&
+    attempt.attendanceSession.toString() !== sessionId.toString()
+  ) {
+    throw ApiError.badRequest(
+      "Liveness attempt does not belong to this attendance session.",
+      { sessionId, livenessAttemptId },
+    );
+  }
+
+  if (attempt.status !== LivenessAttempt.statuses.PASS) {
+    throw ApiError.badRequest("Liveness verification failed.", {
+      livenessAttemptId,
+      status: attempt.status,
+      score: attempt.score,
+    });
+  }
+
+  return attempt;
+};
+
+const buildVerificationResult = async ({ session, studentId, record }) => {
+  const verification = record.verification;
+  const verificationResult = {
+    status: "PASSED",
+    failureReasons: [],
+    auditTrail: [],
+    enrollment: null,
+    faceMatch: null,
+    gps: null,
+    liveness: null,
+    session: {
+      status: session.status,
+      requiredStatus: AttendanceSession.statuses.OPEN,
+      passed: true,
+    },
+  };
+
+  const enrollment = await resolveStudentEnrollment(
+    session,
+    studentId,
+    record.enrollment,
+  );
+
+  verificationResult.enrollment = {
+    enrollmentId: enrollment._id,
+    studentId: enrollment.student,
+    courseId: enrollment.course,
+    academicTermId: enrollment.academicTerm,
+    section: enrollment.section,
+    status: enrollment.status,
+    passed: true,
+  };
+  verificationResult.auditTrail.push(
+    buildAuditEntry("ENROLLMENT", true, {
+      enrollmentId: enrollment._id,
+    }),
+  );
+
+  const faceMatch = await FaceRecognitionService.matchFaceDescriptor({
+    descriptor: verification.descriptor,
+    studentId,
+  });
+
+  const facePass = faceMatch.bestMatch.score >= FACE_MATCH_THRESHOLD;
+  verificationResult.faceMatch = {
+    ...faceMatch,
+    passed: facePass,
+    threshold: FACE_MATCH_THRESHOLD,
+  };
+  verificationResult.auditTrail.push(
+    buildAuditEntry("FACE_RECOGNITION", facePass, {
+      score: faceMatch.bestMatch.score,
+      threshold: FACE_MATCH_THRESHOLD,
+    }),
+  );
+
+  if (!facePass) {
+    verificationResult.status = "FAILED";
+    verificationResult.failureReasons.push("FACE_MATCH");
+  }
+
+  const gpsResult = await gpsService.verifyStudentLocation({
+    studentId,
+    latitude: verification.latitude,
+    longitude: verification.longitude,
+    geofenceId: verification.geofenceId,
+    timetableId: verification.timetableId,
+    facultyId: verification.facultyId,
+  });
+
+  const gpsPass =
+    gpsResult.withinRadius &&
+    gpsResult.distanceMeters <= MAX_GPS_DISTANCE_METERS;
+  verificationResult.gps = {
+    ...gpsResult,
+    passed: gpsPass,
+    requiredDistanceMeters: MAX_GPS_DISTANCE_METERS,
+  };
+  verificationResult.auditTrail.push(
+    buildAuditEntry("GPS_VERIFICATION", gpsPass, {
+      distanceMeters: gpsResult.distanceMeters,
+      withinRadius: gpsResult.withinRadius,
+      allowedDistanceMeters: MAX_GPS_DISTANCE_METERS,
+    }),
+  );
+
+  if (!gpsPass) {
+    verificationResult.status = "FAILED";
+    verificationResult.failureReasons.push("GPS_DISTANCE");
+  }
+
+  const livenessAttempt = await validateLivenessAttempt({
+    livenessAttemptId: verification.livenessAttemptId,
+    studentId,
+    sessionId: session._id,
+  });
+
+  verificationResult.liveness = {
+    attemptId: livenessAttempt._id,
+    status: livenessAttempt.status,
+    score: livenessAttempt.score,
+    challengeType: livenessAttempt.challengeType,
+    passed: true,
+  };
+  verificationResult.auditTrail.push(
+    buildAuditEntry("LIVENESS_VERIFICATION", true, {
+      attemptId: livenessAttempt._id,
+      status: livenessAttempt.status,
+    }),
+  );
+
+  if (verificationResult.failureReasons.length) {
+    verificationResult.status = "FAILED";
+    throw ApiError.badRequest("Attendance verification failed.", {
+      verificationResult,
+    });
+  }
+
+  return verificationResult;
+};
+
+const normalizeAttendanceRecord = async (session, record, recordedBy) => {
+  const baseRecord = {
+    attendanceSession: session._id,
+    student: record.student,
+    enrollment: record.enrollment || null,
+    status: record.status || AttendanceRecord.statuses.PRESENT,
+    reason: record.reason || "",
+    recordedBy: recordedBy || null,
+    recordedAt: record.recordedAt ? new Date(record.recordedAt) : new Date(),
+    metadata: record.metadata ? { ...record.metadata } : {},
+  };
+
+  if (record.verification) {
+    const verificationResult = await buildVerificationResult({
+      session,
+      studentId: record.student,
+      record,
+    });
+
+    return {
+      ...baseRecord,
+      enrollment: verificationResult.enrollment.enrollmentId,
+      status: AttendanceRecord.statuses.PRESENT,
+      metadata: {
+        ...baseRecord.metadata,
+        verificationResult,
+      },
+    };
+  }
+
+  if (!record.enrollment) {
+    const enrollment = await resolveStudentEnrollment(session, record.student);
+    baseRecord.enrollment = enrollment._id;
+  }
+
+  return baseRecord;
+};
 
 const listAttendanceRecords = async (query) => {
   const filter = {};
@@ -44,29 +338,13 @@ const createAttendanceRecords = async (sessionId, records, recordedBy) => {
     throw ApiError.badRequest("Attendance records are required.");
   }
 
-  const session = await SessionRepository.requireById(sessionId);
+  const session = await verifyOpenSession(sessionId);
 
-  if (
-    [
-      AttendanceSession.statuses.CLOSED,
-      AttendanceSession.statuses.CANCELLED,
-    ].includes(session.status)
-  ) {
-    throw ApiError.badRequest(
-      "Cannot add attendance records to a closed or cancelled session.",
-    );
-  }
-
-  const normalizedRecords = records.map((record) => ({
-    attendanceSession: sessionId,
-    student: record.student,
-    enrollment: record.enrollment || null,
-    status: record.status,
-    reason: record.reason || "",
-    recordedBy: recordedBy || null,
-    recordedAt: record.recordedAt ? new Date(record.recordedAt) : new Date(),
-    metadata: record.metadata || {},
-  }));
+  const normalizedRecords = await Promise.all(
+    records.map((record) =>
+      normalizeAttendanceRecord(session, record, recordedBy),
+    ),
+  );
 
   return AttendanceRepository.insertMany(normalizedRecords, { ordered: false });
 };
