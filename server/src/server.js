@@ -10,6 +10,10 @@ let shuttingDown = false;
 const startServer = async () => {
   await connectDatabase();
 
+  // Initialize auto-close job
+  const { startAttendanceAutoCloseJob } = require("./jobs/attendanceAutoClose.job");
+  startAttendanceAutoCloseJob();
+
   server = http.createServer(app);
 
   server.listen(env.port, env.host, () => {
