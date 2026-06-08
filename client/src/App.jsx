@@ -24,6 +24,8 @@ import AttendanceMonitor from "./pages/faculty/AttendanceMonitor";
 // Admin Pages
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import UsersPage from "./pages/admin/UsersPage";
+import DepartmentsPage from "./pages/admin/DepartmentsPage";
+import AdminCoursesPage from "./pages/admin/CoursesPage";
 
 const App = () => {
   const { isAuthenticated, getCurrentUser } = useAuthStore();
@@ -84,6 +86,8 @@ const App = () => {
         >
           <Route path="/admin/dashboard" element={<AdminDashboard />} />
           <Route path="/admin/users" element={<UsersPage />} />
+          <Route path="/admin/departments" element={<DepartmentsPage />} />
+          <Route path="/admin/courses" element={<AdminCoursesPage />} />
         </Route>
 
         {/* Default redirects */}

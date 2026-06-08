@@ -19,6 +19,7 @@ export const student = {
   getStudent: (id) => apiClient.get(`/students/${id}`),
   createStudent: (data) => apiClient.post("/students", data),
   updateStudent: (id, data) => apiClient.put(`/students/${id}`, data),
+  deleteStudent: (id) => apiClient.delete(`/students/${id}`),
 };
 
 // Faculty endpoints
@@ -27,6 +28,7 @@ export const faculty = {
   getFaculty: (id) => apiClient.get(`/faculties/${id}`),
   createFaculty: (data) => apiClient.post("/faculties", data),
   updateFaculty: (id, data) => apiClient.put(`/faculties/${id}`, data),
+  deleteFaculty: (id) => apiClient.delete(`/faculties/${id}`),
 };
 
 // Session endpoints
@@ -54,6 +56,7 @@ export const course = {
   getCourse: (id) => apiClient.get(`/courses/${id}`),
   createCourse: (data) => apiClient.post("/courses", data),
   updateCourse: (id, data) => apiClient.put(`/courses/${id}`, data),
+  deleteCourse: (id) => apiClient.delete(`/courses/${id}`),
 };
 
 // Department endpoints
@@ -62,6 +65,7 @@ export const department = {
   getDepartment: (id) => apiClient.get(`/departments/${id}`),
   createDepartment: (data) => apiClient.post("/departments", data),
   updateDepartment: (id, data) => apiClient.put(`/departments/${id}`, data),
+  deleteDepartment: (id) => apiClient.delete(`/departments/${id}`),
 };
 
 // Enrollment endpoints
