@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { Plus, Edit2, Trash2, Search, Mail, Phone, Shield } from "lucide-react";
+import { Plus, Edit2, Trash2, Search, Mail, Phone, Shield, Lock, CheckCircle, Ban } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "../../components/Card";
 import Button from "../../components/Button";
 import { Input } from "../../components/Form";
 import Alert from "../../components/Alert";
-import { user } from "../../api/endpoints";
+import { user, auth } from "../../api/endpoints";
 
 const ROLES = ["ADMIN", "FACULTY", "STUDENT"];
 const STATUSES = ["ACTIVE", "PENDING", "SUSPENDED", "ARCHIVED"];
@@ -20,10 +20,10 @@ const roleBadge = (role) => {
 
 const statusBadge = (status) => {
   const map = {
-    ACTIVE: "bg-green-600/20 text-green-400",
-    PENDING: "bg-yellow-600/20 text-yellow-400",
-    SUSPENDED: "bg-red-600/20 text-red-400",
-    ARCHIVED: "bg-slate-700/50 text-slate-400",
+    ACTIVE: "bg-green-600/20 text-green-400 border border-green-600/30",
+    PENDING: "bg-yellow-600/20 text-yellow-400 border border-yellow-600/30",
+    SUSPENDED: "bg-red-600/20 text-red-400 border border-red-600/30",
+    ARCHIVED: "bg-slate-700/50 text-slate-400 border border-slate-700/30",
   };
   return map[status] || "bg-slate-700/50 text-slate-400";
 };
@@ -32,8 +32,13 @@ const UsersPage = () => {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [successMsg, setSuccessMsg] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterRole, setFilterRole] = useState("");
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const limit = 10;
 
   // Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -49,18 +54,20 @@ const UsersPage = () => {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    loadUsers();
+    setCurrentPage(1);
+    loadUsers(1);
   }, [filterRole]);
 
-  const loadUsers = async () => {
+  const loadUsers = async (pageToLoad = currentPage) => {
     setLoading(true);
     setError(null);
     try {
-      const query = {};
+      const query = { limit, page: pageToLoad };
       if (filterRole) query.role = filterRole;
       if (searchTerm) query.search = searchTerm;
       const res = await user.listUsers(query);
       setUsers(res.data.data || []);
+      setTotalPages(res.data.pagination?.pages || 1);
     } catch (err) {
       setError(err.response?.data?.message || "Failed to load users");
     } finally {
@@ -70,7 +77,40 @@ const UsersPage = () => {
 
   const handleSearch = (e) => {
     e.preventDefault();
-    loadUsers();
+    setCurrentPage(1);
+    loadUsers(1);
+  };
+
+  const handlePageChange = (newPage) => {
+    setCurrentPage(newPage);
+    loadUsers(newPage);
+  };
+
+  const handleToggleStatus = async (u) => {
+    setError(null);
+    setSuccessMsg(null);
+    const newStatus = u.status === "ACTIVE" ? "SUSPENDED" : "ACTIVE";
+    try {
+      await user.updateUser(u._id, { status: newStatus });
+      setSuccessMsg(`User status updated to ${newStatus} successfully.`);
+      loadUsers();
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to toggle user status");
+    }
+  };
+
+  const handlePasswordReset = async (u) => {
+    if (!window.confirm(`Send a password reset email to ${u.email}?`)) {
+      return;
+    }
+    setError(null);
+    setSuccessMsg(null);
+    try {
+      await auth.requestPasswordReset(u.email);
+      setSuccessMsg(`Password reset request sent for ${u.email} successfully.`);
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to request password reset");
+    }
   };
 
   const openAddModal = () => {
@@ -161,6 +201,12 @@ const UsersPage = () => {
           Add User
         </Button>
       </div>
+
+      {successMsg && (
+        <Alert type="success" className="mb-6">
+          {successMsg}
+        </Alert>
+      )}
 
       {error && (
         <Alert type="error" className="mb-6">
@@ -267,6 +313,26 @@ const UsersPage = () => {
                         </span>
                       </td>
                       <td className="px-4 py-3 text-right space-x-2">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          title={u.status === "ACTIVE" ? "Suspend User" : "Activate User"}
+                          onClick={() => handleToggleStatus(u)}
+                        >
+                          {u.status === "ACTIVE" ? (
+                            <Ban className="w-4 h-4 text-amber-500" />
+                          ) : (
+                            <CheckCircle className="w-4 h-4 text-green-500" />
+                          )}
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          title="Reset Password"
+                          onClick={() => handlePasswordReset(u)}
+                        >
+                          <Lock className="w-4 h-4 text-indigo-400" />
+                        </Button>
                         <Button variant="secondary" size="sm" onClick={() => openEditModal(u)}>
                           <Edit2 className="w-4 h-4" />
                         </Button>
@@ -278,6 +344,32 @@ const UsersPage = () => {
                   ))}
                 </tbody>
               </table>
+
+              {totalPages > 1 && (
+                <div className="flex items-center justify-between border-t border-slate-800 pt-4 mt-4">
+                  <span className="text-sm text-slate-400">
+                    Page {currentPage} of {totalPages}
+                  </span>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={currentPage <= 1}
+                      onClick={() => handlePageChange(currentPage - 1)}
+                    >
+                      Previous
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={currentPage >= totalPages}
+                      onClick={() => handlePageChange(currentPage + 1)}
+                    >
+                      Next
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </CardContent>
