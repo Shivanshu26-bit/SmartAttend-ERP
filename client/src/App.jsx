@@ -15,11 +15,14 @@ import StudentDashboard from "./pages/student/StudentDashboard";
 import AttendancePage from "./pages/student/AttendancePage";
 import CoursesPage from "./pages/student/CoursesPage";
 import MarkAttendance from "./pages/student/MarkAttendance";
+import MyODRequests from "./pages/student/MyODRequests";
+import SubmitODRequest from "./pages/student/SubmitODRequest";
 
 // Faculty Pages
 import FacultyDashboard from "./pages/faculty/FacultyDashboard";
 import SessionsPage from "./pages/faculty/SessionsPage";
 import AttendanceMonitor from "./pages/faculty/AttendanceMonitor";
+import ODApprovals from "./pages/faculty/ODApprovals";
 
 // Admin Pages
 import AdminDashboard from "./pages/admin/AdminDashboard";
@@ -30,6 +33,7 @@ import AdminFacultiesPage from "./pages/admin/FacultiesPage";
 import AdminStudentsPage from "./pages/admin/StudentsPage";
 import AttendanceAnalytics from "./pages/admin/AttendanceAnalytics";
 import AttendanceReports from "./pages/admin/AttendanceReports";
+import ODManagement from "./pages/admin/ODManagement";
 
 const App = () => {
   const { isAuthenticated, getCurrentUser } = useAuthStore();
@@ -61,6 +65,8 @@ const App = () => {
           <Route path="/student/attendance" element={<AttendancePage />} />
           <Route path="/student/mark" element={<MarkAttendance />} />
           <Route path="/student/courses" element={<CoursesPage />} />
+          <Route path="/student/od-requests" element={<MyODRequests />} />
+          <Route path="/student/od-requests/new" element={<SubmitODRequest />} />
         </Route>
 
         {/* Faculty Routes */}
@@ -74,6 +80,7 @@ const App = () => {
           <Route path="/faculty/dashboard" element={<FacultyDashboard />} />
           <Route path="/faculty/sessions" element={<SessionsPage />} />
           <Route path="/faculty/courses" element={<CoursesPage />} />
+          <Route path="/faculty/od-requests" element={<ODApprovals />} />
           <Route
             path="/faculty/attendance-monitor"
             element={<AttendanceMonitor />}
@@ -96,6 +103,7 @@ const App = () => {
           <Route path="/admin/courses" element={<AdminCoursesPage />} />
           <Route path="/admin/faculties" element={<AdminFacultiesPage />} />
           <Route path="/admin/students" element={<AdminStudentsPage />} />
+          <Route path="/admin/od-management" element={<ODManagement />} />
         </Route>
 
         {/* Default redirects */}
