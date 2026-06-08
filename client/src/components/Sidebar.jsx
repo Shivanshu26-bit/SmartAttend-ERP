@@ -1,6 +1,6 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
-import { X, BarChart3, Users, BookOpen, Clock, LogOut, Building2, GraduationCap, UserCog, Calendar, ShieldAlert } from "lucide-react";
+import { X, BarChart3, Users, BookOpen, Clock, LogOut, Building2, GraduationCap, UserCog, Calendar, ShieldAlert, User, Bell, Settings } from "lucide-react";
 import useAuthStore from "../store/authStore";
 
 const Sidebar = ({ open, onClose }) => {
@@ -14,6 +14,8 @@ const Sidebar = ({ open, onClose }) => {
     { path: "/student/attendance", icon: Clock, label: "Attendance" },
     { path: "/student/courses", icon: BookOpen, label: "Courses" },
     { path: "/student/od-requests", icon: Calendar, label: "OD Requests" },
+    { path: "/student/notifications", icon: Bell, label: "Notifications" },
+    { path: "/student/profile", icon: User, label: "My Profile" },
   ];
 
   const facultyLinks = [
@@ -22,6 +24,8 @@ const Sidebar = ({ open, onClose }) => {
     { path: "/faculty/courses", icon: BookOpen, label: "Courses" },
     { path: "/faculty/students", icon: Users, label: "Students" },
     { path: "/faculty/od-requests", icon: Calendar, label: "OD Approvals" },
+    { path: "/faculty/notifications", icon: Bell, label: "Notifications" },
+    { path: "/faculty/profile", icon: User, label: "Profile & Settings" },
   ];
 
   const adminLinks = [
@@ -35,6 +39,8 @@ const Sidebar = ({ open, onClose }) => {
     { path: "/admin/students", icon: GraduationCap, label: "Student Profiles" },
     { path: "/admin/od-management", icon: Calendar, label: "OD Management" },
     { path: "/admin/audit-logs", icon: ShieldAlert, label: "Audit Logs" },
+    { path: "/admin/notifications", icon: Bell, label: "Notifications" },
+    { path: "/admin/settings", icon: Settings, label: "System Settings" },
   ];
 
   let links = [];

@@ -17,12 +17,15 @@ import CoursesPage from "./pages/student/CoursesPage";
 import MarkAttendance from "./pages/student/MarkAttendance";
 import MyODRequests from "./pages/student/MyODRequests";
 import SubmitODRequest from "./pages/student/SubmitODRequest";
+import StudentProfile from "./pages/student/StudentProfile";
+import StudentNotifications from "./pages/student/StudentNotifications";
 
 // Faculty Pages
 import FacultyDashboard from "./pages/faculty/FacultyDashboard";
 import SessionsPage from "./pages/faculty/SessionsPage";
 import AttendanceMonitor from "./pages/faculty/AttendanceMonitor";
 import ODApprovals from "./pages/faculty/ODApprovals";
+import FacultyProfile from "./pages/faculty/FacultyProfile";
 
 // Admin Pages
 import AdminDashboard from "./pages/admin/AdminDashboard";
@@ -35,6 +38,8 @@ import AttendanceAnalytics from "./pages/admin/AttendanceAnalytics";
 import AttendanceReports from "./pages/admin/AttendanceReports";
 import ODManagement from "./pages/admin/ODManagement";
 import AuditLogs from "./pages/admin/AuditLogs";
+import NotificationCenter from "./pages/admin/NotificationCenter";
+import SystemSettings from "./pages/admin/SystemSettings";
 
 const App = () => {
   const { isAuthenticated, getCurrentUser } = useAuthStore();
@@ -68,6 +73,8 @@ const App = () => {
           <Route path="/student/courses" element={<CoursesPage />} />
           <Route path="/student/od-requests" element={<MyODRequests />} />
           <Route path="/student/od-requests/new" element={<SubmitODRequest />} />
+          <Route path="/student/profile" element={<StudentProfile />} />
+          <Route path="/student/notifications" element={<StudentNotifications />} />
         </Route>
 
         {/* Faculty Routes */}
@@ -82,6 +89,8 @@ const App = () => {
           <Route path="/faculty/sessions" element={<SessionsPage />} />
           <Route path="/faculty/courses" element={<CoursesPage />} />
           <Route path="/faculty/od-requests" element={<ODApprovals />} />
+          <Route path="/faculty/profile" element={<FacultyProfile />} />
+          <Route path="/faculty/notifications" element={<NotificationCenter />} />
           <Route
             path="/faculty/attendance-monitor"
             element={<AttendanceMonitor />}
@@ -106,6 +115,8 @@ const App = () => {
           <Route path="/admin/students" element={<AdminStudentsPage />} />
           <Route path="/admin/od-management" element={<ODManagement />} />
           <Route path="/admin/audit-logs" element={<AuditLogs />} />
+          <Route path="/admin/notifications" element={<NotificationCenter />} />
+          <Route path="/admin/settings" element={<SystemSettings />} />
         </Route>
 
         {/* Default redirects */}

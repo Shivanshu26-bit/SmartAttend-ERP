@@ -56,11 +56,35 @@ const AttendancePage = () => {
 
   return (
     <div>
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-slate-100">
-          Attendance Records
-        </h1>
-        <p className="text-slate-400 mt-2">View your attendance history</p>
+      <div className="mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h1 className="text-3xl font-bold text-slate-100">
+            Attendance Records
+          </h1>
+          <p className="text-slate-400 mt-2">View your attendance history</p>
+        </div>
+        <div className="flex gap-2">
+          <a
+            href="/api/reports/export/csv"
+            download
+            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-100 rounded-lg text-sm font-semibold border border-slate-700 hover:border-slate-600 transition-all flex items-center gap-1.5"
+          >
+            Export CSV
+          </a>
+          <a
+            href="/api/reports/export/excel"
+            download
+            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-100 rounded-lg text-sm font-semibold border border-slate-700 hover:border-slate-600 transition-all flex items-center gap-1.5"
+          >
+            Export Excel
+          </a>
+          <button
+            onClick={() => window.open("/api/reports/export/pdf", "_blank")}
+            className="px-4 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-sm font-semibold transition-all flex items-center gap-1.5"
+          >
+            Print PDF
+          </button>
+        </div>
       </div>
 
       {error && (
