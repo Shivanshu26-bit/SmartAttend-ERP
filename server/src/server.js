@@ -16,6 +16,10 @@ const startServer = async () => {
 
   server = http.createServer(app);
 
+  // Initialize socket.io server
+  const { initSocket } = require("./services/socket.service");
+  initSocket(server);
+
   server.listen(env.port, env.host, () => {
     logger.info(`${env.appName} API server started`, {
       environment: env.nodeEnv,

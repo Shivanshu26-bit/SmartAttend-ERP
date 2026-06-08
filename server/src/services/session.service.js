@@ -133,7 +133,7 @@ const openSession = async (id) => {
     );
   }
 
-  return SessionRepository.requireUpdateById(
+  const updatedSession = await SessionRepository.requireUpdateById(
     id,
     {
       status: AttendanceSession.statuses.OPEN,
@@ -146,6 +146,11 @@ const openSession = async (id) => {
       lean: true,
     },
   );
+
+  const socketService = require("./socket.service");
+  socketService.emitSessionOpened(updatedSession);
+
+  return updatedSession;
 };
 
 const closeSession = async (id) => {
@@ -155,7 +160,7 @@ const closeSession = async (id) => {
     throw ApiError.badRequest("Only open sessions can be closed.");
   }
 
-  return SessionRepository.requireUpdateById(
+  const updatedSession = await SessionRepository.requireUpdateById(
     id,
     {
       status: AttendanceSession.statuses.CLOSED,
@@ -168,6 +173,11 @@ const closeSession = async (id) => {
       lean: true,
     },
   );
+
+  const socketService = require("./socket.service");
+  socketService.emitSessionClosed(updatedSession);
+
+  return updatedSession;
 };
 
 const cancelSession = async (id) => {
@@ -182,7 +192,7 @@ const cancelSession = async (id) => {
     throw ApiError.badRequest("This session cannot be cancelled.");
   }
 
-  return SessionRepository.requireUpdateById(
+  const updatedSession = await SessionRepository.requireUpdateById(
     id,
     {
       status: AttendanceSession.statuses.CANCELLED,
@@ -195,6 +205,11 @@ const cancelSession = async (id) => {
       lean: true,
     },
   );
+
+  const socketService = require("./socket.service");
+  socketService.emitSessionCancelled(updatedSession);
+
+  return updatedSession;
 };
 
 module.exports = {

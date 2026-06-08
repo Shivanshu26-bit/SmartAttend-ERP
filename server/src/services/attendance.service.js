@@ -346,7 +346,30 @@ const createAttendanceRecords = async (sessionId, records, recordedBy) => {
     ),
   );
 
-  return AttendanceRepository.insertMany(normalizedRecords, { ordered: false });
+  const createdRecords = await AttendanceRepository.insertMany(normalizedRecords, { ordered: false });
+
+  // Broadcast socket events
+  const socketService = require("../services/socket.service");
+  if (Array.isArray(createdRecords)) {
+    for (const record of createdRecords) {
+      try {
+        const populatedRecord = await AttendanceRecord.findById(record._id)
+          .populate({
+            path: "student",
+            populate: { path: "user" }
+          });
+        if (populatedRecord) {
+          socketService.emitAttendanceCreated(populatedRecord);
+        } else {
+          socketService.emitAttendanceCreated(record);
+        }
+      } catch (err) {
+        socketService.emitAttendanceCreated(record);
+      }
+    }
+  }
+
+  return createdRecords;
 };
 
 const getAttendanceRecordById = async (id) => {
