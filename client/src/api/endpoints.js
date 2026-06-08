@@ -115,3 +115,11 @@ export const user = {
   updateUser: (id, data) => apiClient.put(`/users/${id}`, data),
   deleteUser: (id) => apiClient.delete(`/users/${id}`),
 };
+
+// Academic Term endpoints
+export const academicTerm = {
+  listAcademicTerms: (query) => apiClient.get("/academic-terms", { params: query }),
+  getAcademicTerm: (id) => apiClient.get(`/academic-terms/${id}`),
+  createAcademicTerm: (data) => apiClient.post("/academic-terms", data),
+  updateAcademicTerm: (id, data) => apiClient.put(`/academic-terms/${id}`, data),
+};
