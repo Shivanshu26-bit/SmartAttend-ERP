@@ -100,12 +100,10 @@ loginAttemptSchema.index({ user: 1, attemptedAt: -1 });
 loginAttemptSchema.index({ ipAddress: 1, attemptedAt: -1 });
 loginAttemptSchema.index({ outcome: 1, attemptedAt: -1 });
 
-loginAttemptSchema.pre("validate", function normalizeLoginAttempt(next) {
+loginAttemptSchema.pre("validate", function normalizeLoginAttempt() {
   if (this.email) {
     this.email = this.email.trim().toLowerCase();
   }
-
-  next();
 });
 
 loginAttemptSchema.statics.outcomes = LOGIN_OUTCOMES;

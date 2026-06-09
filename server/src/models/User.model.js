@@ -224,7 +224,7 @@ userSchema.virtual("isLocked").get(function getIsLocked() {
   return Boolean(this.lockUntil && this.lockUntil.getTime() > Date.now());
 });
 
-userSchema.pre("validate", function normalizeUser(next) {
+userSchema.pre("validate", function normalizeUser() {
   if (this.email) {
     this.email = normalizeEmail(this.email);
   }
@@ -236,13 +236,10 @@ userSchema.pre("validate", function normalizeUser(next) {
   if (!this.permissions || this.permissions.length === 0) {
     this.permissions = [...getDefaultPermissionsForRole(this.role)];
   }
-
-  next();
 });
 
-userSchema.pre("save", async function hashPassword(next) {
+userSchema.pre("save", async function hashPassword() {
   if (!this.isModified("passwordHash")) {
-    next();
     return;
   }
 
@@ -253,7 +250,6 @@ userSchema.pre("save", async function hashPassword(next) {
   }
 
   this.passwordChangedAt = new Date();
-  next();
 });
 
 userSchema.methods.verifyPassword = function verifyPassword(candidatePassword) {

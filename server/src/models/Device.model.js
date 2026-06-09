@@ -162,12 +162,10 @@ deviceSchema.virtual("isActive").get(function getIsActive() {
   return !this.isDeleted && !this.isRevoked;
 });
 
-deviceSchema.pre("validate", function normalizeDevice(next) {
+deviceSchema.pre("validate", function normalizeDevice() {
   if (!this.lastSeenAt) {
     this.lastSeenAt = new Date();
   }
-
-  next();
 });
 
 deviceSchema.methods.markTrusted = function markTrusted(trustedBy) {

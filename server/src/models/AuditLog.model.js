@@ -105,17 +105,14 @@ auditLogSchema.index({ requestId: 1, createdAt: -1 });
 auditLogSchema.index({ actorEmail: 1, createdAt: -1 });
 auditLogSchema.index({ createdAt: -1 });
 
-auditLogSchema.pre("save", function preventAuditMutation(next) {
+auditLogSchema.pre("save", function preventAuditMutation() {
   if (!this.isNew) {
-    next(new Error("AuditLog records are immutable"));
-    return;
+    throw new Error("AuditLog records are immutable");
   }
-
-  next();
 });
 
-auditLogSchema.pre(["updateOne", "updateMany", "findOneAndUpdate", "replaceOne", "deleteOne", "deleteMany"], function preventAuditWrites(next) {
-  next(new Error("AuditLog records are immutable"));
+auditLogSchema.pre(["updateOne", "updateMany", "findOneAndUpdate", "replaceOne", "deleteOne", "deleteMany"], function preventAuditWrites() {
+  throw new Error("AuditLog records are immutable");
 });
 
 auditLogSchema.statics.statuses = AUDIT_STATUSES;

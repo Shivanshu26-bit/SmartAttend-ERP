@@ -126,12 +126,10 @@ enrollmentSchema.index({ student: 1, academicTerm: 1, status: 1 });
 enrollmentSchema.index({ faculty: 1, academicTerm: 1, status: 1 });
 enrollmentSchema.index({ deletedAt: 1 }, { sparse: true });
 
-enrollmentSchema.pre("validate", function normalizeEnrollment(next) {
+enrollmentSchema.pre("validate", function normalizeEnrollment() {
   if (this.status === ENROLLMENT_STATUSES.DROPPED && !this.droppedAt) {
     this.droppedAt = new Date();
   }
-
-  next();
 });
 
 enrollmentSchema.query.notDeleted = function notDeleted() {

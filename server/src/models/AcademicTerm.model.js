@@ -129,18 +129,14 @@ academicTermSchema.index({ academicYear: 1, sequence: 1, status: 1 });
 academicTermSchema.index({ startDate: 1, endDate: 1 });
 academicTermSchema.index({ deletedAt: 1 }, { sparse: true });
 
-academicTermSchema.pre("validate", function validateDates(next) {
+academicTermSchema.pre("validate", function validateDates() {
   if (this.startDate && this.endDate && this.startDate >= this.endDate) {
-    next(new Error("Academic term startDate must be before endDate"));
-    return;
+    throw new Error("Academic term startDate must be before endDate");
   }
 
   if (this.registrationStartDate && this.registrationEndDate && this.registrationStartDate > this.registrationEndDate) {
-    next(new Error("Registration start date must be before registration end date"));
-    return;
+    throw new Error("Registration start date must be before registration end date");
   }
-
-  next();
 });
 
 academicTermSchema.query.notDeleted = function notDeleted() {

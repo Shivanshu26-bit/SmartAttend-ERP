@@ -1,6 +1,10 @@
 const mongoose = require("mongoose");
+const dns = require("dns");
 const env = require("./env");
 const logger = require("../utils/logger");
+
+// Set custom DNS servers to fix MongoDB Atlas DNS resolution on Windows
+dns.setServers(["8.8.8.8", "8.8.4.4"]);
 
 let connectionPromise = null;
 

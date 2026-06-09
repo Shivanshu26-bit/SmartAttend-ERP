@@ -191,23 +191,18 @@ timetableSchema.index({ room: 1, dayOfWeek: 1, startTime: 1, endTime: 1 }, { spa
 timetableSchema.index({ status: 1, effectiveFrom: 1, effectiveTo: 1 });
 timetableSchema.index({ deletedAt: 1 }, { sparse: true });
 
-timetableSchema.pre("validate", function validateTimetable(next) {
+timetableSchema.pre("validate", function validateTimetable() {
   if (this.startTime && this.endTime && timeToMinutes(this.startTime) >= timeToMinutes(this.endTime)) {
-    next(new Error("Timetable startTime must be before endTime"));
-    return;
+    throw new Error("Timetable startTime must be before endTime");
   }
 
   if (this.effectiveFrom && this.effectiveTo && this.effectiveFrom > this.effectiveTo) {
-    next(new Error("Timetable effectiveFrom must be before effectiveTo"));
-    return;
+    throw new Error("Timetable effectiveFrom must be before effectiveTo");
   }
 
   if (this.isOnline && !this.meetingUrl) {
-    next(new Error("Online timetable entries require meetingUrl"));
-    return;
+    throw new Error("Online timetable entries require meetingUrl");
   }
-
-  next();
 });
 
 timetableSchema.query.notDeleted = function notDeleted() {

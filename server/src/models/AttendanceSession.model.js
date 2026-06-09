@@ -138,12 +138,10 @@ AttendanceSessionSchema.index({
 });
 AttendanceSessionSchema.index({ status: 1, sessionDate: -1 });
 
-AttendanceSessionSchema.pre("save", function (next) {
+AttendanceSessionSchema.pre("save", function () {
   if (this.startTime && this.endTime && this.startTime >= this.endTime) {
-    const error = new Error("Session end time must be later than start time.");
-    return next(error);
+    throw new Error("Session end time must be later than start time.");
   }
-  next();
 });
 
 module.exports = mongoose.model("AttendanceSession", AttendanceSessionSchema);

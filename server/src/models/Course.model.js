@@ -135,11 +135,10 @@ courseSchema.index({ academicLevel: 1, status: 1 });
 courseSchema.index({ title: "text", code: "text", description: "text" });
 courseSchema.index({ deletedAt: 1 }, { sparse: true });
 
-courseSchema.pre("validate", function normalizeCourse(next) {
+courseSchema.pre("validate", function normalizeCourse() {
   const hours = this.weeklyHours || {};
   hours.total = Number(hours.lecture || 0) + Number(hours.tutorial || 0) + Number(hours.practical || 0);
   this.weeklyHours = hours;
-  next();
 });
 
 courseSchema.query.notDeleted = function notDeleted() {
