@@ -12,6 +12,35 @@ const submitODRequest = async (studentId, payload) => {
     throw ApiError.badRequest("Start date cannot be after end date.");
   }
 
+  // Validate base64 supporting document
+  if (supportingDocument) {
+    const matches = supportingDocument.match(/^data:([^;]+);base64,(.+)$/);
+    if (!matches) {
+      throw ApiError.badRequest("Invalid supporting document format. Must be a valid base64 data URI.");
+    }
+
+    const mimeType = matches[1];
+    const base64Data = matches[2];
+    const buffer = Buffer.from(base64Data, "base64");
+
+    // Enforce 5MB limit
+    if (buffer.length > 5 * 1024 * 1024) {
+      throw ApiError.badRequest("Supporting document file size exceeds the 5MB limit.");
+    }
+
+    // Enforce MIME types
+    const allowedMimeTypes = ["application/pdf", "image/png", "image/jpeg", "image/jpg"];
+    if (!allowedMimeTypes.includes(mimeType)) {
+      throw ApiError.badRequest(`Unsupported supporting document type: ${mimeType}. Allowed types: PDF, PNG, JPG`);
+    }
+
+    // Validate magic numbers/signatures
+    const { validateFileSignature } = require("../controllers/upload.controller");
+    if (!validateFileSignature(buffer, mimeType)) {
+      throw ApiError.badRequest("File content validation failed. The document signature does not match its type.");
+    }
+  }
+
   const odLeave = await ODLeaveRepository.create({
     student: studentId,
     course,

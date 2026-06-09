@@ -71,5 +71,7 @@ AttendanceRecordSchema.index(
   { unique: true, partialFilterExpression: { isDeleted: false } },
 );
 AttendanceRecordSchema.index({ status: 1, recordedAt: -1 });
+AttendanceRecordSchema.index({ student: 1, status: 1, recordedAt: -1 });
+AttendanceRecordSchema.index({ attendanceSession: 1, status: 1 });
 
 module.exports = mongoose.model("AttendanceRecord", AttendanceRecordSchema);

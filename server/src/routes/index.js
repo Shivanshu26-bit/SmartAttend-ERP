@@ -18,6 +18,15 @@ const odLeaveRoutes = require("./odleave.routes");
 const auditRoutes = require("./audit.routes");
 const notificationRoutes = require("./notification.routes");
 const reportRoutes = require("./report.routes");
+const courseAllocationRoutes = require("./courseAllocation.routes");
+const gradebookRoutes = require("./gradebook.routes");
+const settingRoutes = require("./setting.routes");
+const documentRoutes = require("./document.routes");
+const eventRoutes = require("./event.routes");
+const uploadRoutes = require("./upload.routes");
+const parentRoutes = require("./parent.routes");
+const placementRoutes = require("./placement.routes");
+const feeRoutes = require("./fee.routes");
 
 const router = express.Router();
 
@@ -40,5 +49,14 @@ router.use("/od-leaves", odLeaveRoutes);
 router.use("/audit-logs", auditRoutes);
 router.use("/notifications", notificationRoutes);
 router.use("/reports", reportRoutes);
+router.use("/course-allocations", courseAllocationRoutes);
+router.use("/gradebook", gradebookRoutes);
+router.use("/settings", settingRoutes);
+router.use("/documents", documentRoutes);
+router.use("/events", eventRoutes);
+router.use("/uploads", uploadRoutes);
+router.use("/parents", parentRoutes);
+router.use("/placements", placementRoutes);
+router.use("/fees", feeRoutes);
 
 module.exports = router;

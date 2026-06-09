@@ -50,8 +50,28 @@ const getAttendanceRecordById = async (req, res, next) => {
   }
 };
 
+const updateAttendanceRecord = async (req, res, next) => {
+  try {
+    const record = await attendanceService.updateAttendanceRecord(
+      req.params.id,
+      req.body,
+      req.user?.id,
+    );
+    await logEvent({
+      req,
+      action: "attendance.update",
+      entityType: "AttendanceRecord",
+      message: `Attendance record updated for student ${record.student} in session ${record.attendanceSession}. New status: ${record.status}`,
+    });
+    ApiResponse.ok(res, record, "Attendance record updated successfully");
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   listAttendanceRecords,
   createAttendanceRecords,
   getAttendanceRecordById,
+  updateAttendanceRecord,
 };

@@ -17,6 +17,25 @@ const initSocket = (httpServer) => {
     },
   });
 
+  if (process.env.REDIS_URL || env.redisUrl) {
+    try {
+      const { createClient } = require("redis");
+      const { createAdapter } = require("@socket.io/redis-adapter");
+      
+      const pubClient = createClient({ url: process.env.REDIS_URL || env.redisUrl });
+      const subClient = pubClient.duplicate();
+      
+      Promise.all([pubClient.connect(), subClient.connect()]).then(() => {
+        io.adapter(createAdapter(pubClient, subClient));
+        logger.info("Socket.io Redis adapter connected successfully.");
+      }).catch(err => {
+        logger.error("Failed to connect Socket.io Redis adapter:", err);
+      });
+    } catch (err) {
+      logger.warn("Redis client libraries not installed. Skipping socket Redis adapter.");
+    }
+  }
+
   // JWT Authentication Middleware for Sockets
   io.use(async (socket, next) => {
     try {

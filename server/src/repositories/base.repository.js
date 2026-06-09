@@ -122,6 +122,7 @@ class BaseRepository {
 
     const [items, total] = await Promise.all([
       this.find(scopedFilter, {
+        lean: true,
         ...options,
         skip,
         limit

@@ -24,8 +24,7 @@ const userSchema = new mongoose.Schema(
       type: String,
       trim: true,
       uppercase: true,
-      maxlength: 40,
-      sparse: true
+      maxlength: 40
     },
     email: {
       type: String,
@@ -205,8 +204,7 @@ userSchema.index(
   { universityId: 1 },
   {
     unique: true,
-    sparse: true,
-    partialFilterExpression: { isDeleted: false }
+    partialFilterExpression: { isDeleted: false, universityId: { $exists: true } }
   }
 );
 userSchema.index({ role: 1, status: 1, isDeleted: 1 });

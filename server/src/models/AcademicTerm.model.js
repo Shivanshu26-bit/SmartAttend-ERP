@@ -77,8 +77,7 @@ const academicTermSchema = new mongoose.Schema(
     },
     isCurrent: {
       type: Boolean,
-      default: false,
-      index: true
+      default: false
     },
     metadata: {
       type: Map,

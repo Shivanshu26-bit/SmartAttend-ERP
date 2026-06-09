@@ -62,10 +62,20 @@ const deleteTimetableEntry = async (req, res, next) => {
   }
 };
 
+const getMyTimetable = async (req, res, next) => {
+  try {
+    const timetable = await timetableService.getMyTimetable(req.user, req.query);
+    ApiResponse.ok(res, timetable, "My timetable loaded successfully");
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   listTimetableEntries,
   createTimetableEntry,
   getTimetableEntryById,
   updateTimetableEntry,
   deleteTimetableEntry,
+  getMyTimetable,
 };

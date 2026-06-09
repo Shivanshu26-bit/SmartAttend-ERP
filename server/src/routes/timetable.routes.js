@@ -28,6 +28,10 @@ router.post(
   timetableController.createTimetableEntry,
 );
 router.get(
+  "/my-timetable",
+  timetableController.getMyTimetable,
+);
+router.get(
   "/:id",
   validateParams(idParamSchema),
   timetableController.getTimetableEntryById,

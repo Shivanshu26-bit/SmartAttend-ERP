@@ -63,10 +63,18 @@ const createAttendanceRecordsSchema = Joi.object({
   records: Joi.array().items(attendanceRecordSchema).min(1).required(),
 }).required();
 
+const updateAttendanceRecordSchema = Joi.object({
+  status: Joi.string()
+    .valid(...Object.values(AttendanceRecord.statuses))
+    .required(),
+  reason: Joi.string().trim().max(400).allow(null, ""),
+});
+
 module.exports = {
   idParamSchema,
   listAttendanceQuerySchema,
   createAttendanceRecordsSchema,
+  updateAttendanceRecordSchema,
   validateCreateAttendanceRecords: validateBody(createAttendanceRecordsSchema),
   validateAttendanceRecordId: validateParams(idParamSchema),
 };

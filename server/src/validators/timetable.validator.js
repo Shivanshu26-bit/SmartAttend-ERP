@@ -14,10 +14,11 @@ const idParamSchema = Joi.object({
 const listTimetableQuerySchema = Joi.object({
   search: Joi.string().trim().max(200).allow(""),
   academicTerm: objectId.allow(null),
+  department: objectId.allow(null),
   course: objectId.allow(null),
   faculty: objectId.allow(null),
   section: Joi.string().trim().uppercase().max(50).allow(null, ""),
-  dayOfWeek: Joi.number().integer().min(0).max(6).allow(null),
+  dayOfWeek: Joi.string().trim().valid("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY").allow(null, ""),
   page: Joi.number().integer().min(1).default(1),
   limit: Joi.number().integer().min(1).max(100).default(20),
   sort: Joi.string().trim().default("dayOfWeek"),
@@ -29,7 +30,12 @@ const createTimetableSchema = Joi.object({
   faculty: objectId.required(),
   department: objectId.required(),
   section: Joi.string().trim().uppercase().max(50).required(),
-  dayOfWeek: Joi.number().integer().min(0).max(6).required(),
+  batchYear: Joi.number().integer().min(1900).max(2200).optional(),
+  semester: Joi.number().integer().min(1).max(20).optional(),
+  dayOfWeek: Joi.string()
+    .trim()
+    .valid("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY")
+    .required(),
   startTime: Joi.string()
     .trim()
     .pattern(/^([01]\d|2[0-3]):([0-5]\d)$/)
@@ -38,12 +44,26 @@ const createTimetableSchema = Joi.object({
     .trim()
     .pattern(/^([01]\d|2[0-3]):([0-5]\d)$/)
     .required(),
-  location: Joi.string().trim().max(160).allow(null, ""),
-  mode: Joi.string()
+  sessionType: Joi.string()
     .trim()
-    .valid("IN_PERSON", "ONLINE", "HYBRID")
-    .default("IN_PERSON"),
-  notes: Joi.string().trim().max(400).allow(null, ""),
+    .valid("LECTURE", "TUTORIAL", "PRACTICAL", "LAB", "SEMINAR")
+    .default("LECTURE"),
+  recurrence: Joi.string()
+    .trim()
+    .valid("WEEKLY", "ODD_WEEK", "EVEN_WEEK", "CUSTOM")
+    .default("WEEKLY"),
+  room: Joi.string().trim().max(80).allow(null, ""),
+  building: Joi.string().trim().max(120).allow(null, ""),
+  campus: Joi.string().trim().max(120).allow(null, ""),
+  isOnline: Joi.boolean().default(false),
+  meetingUrl: Joi.string().trim().uri().max(2048).allow(null, ""),
+  effectiveFrom: Joi.date().iso().required(),
+  effectiveTo: Joi.date().iso().required(),
+  geofence: objectId.allow(null),
+  status: Joi.string()
+    .trim()
+    .valid("ACTIVE", "SUSPENDED", "CANCELLED", "ARCHIVED")
+    .default("ACTIVE"),
   metadata: Joi.object()
     .pattern(Joi.string().trim().min(1), Joi.any())
     .allow(null),

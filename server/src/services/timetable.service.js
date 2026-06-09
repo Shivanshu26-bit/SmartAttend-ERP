@@ -7,6 +7,13 @@ const normalizePaginationOptions = (query) => ({
   lean: true,
 });
 
+const POPULATE_OPTIONS = [
+  { path: "academicTerm", select: "code name academicYear" },
+  { path: "department", select: "code name" },
+  { path: "course", select: "code title" },
+  { path: "faculty", select: "employeeId designation", populate: { path: "user", select: "firstName lastName email" } },
+];
+
 const listTimetableEntries = async (query) => {
   const filter = {};
 
@@ -18,12 +25,16 @@ const listTimetableEntries = async (query) => {
     filter.course = query.course;
   }
 
+  if (query.department) {
+    filter.department = query.department;
+  }
+
   if (query.section) {
     filter.section = query.section;
   }
 
-  if (query.dayOfWeek !== undefined) {
-    filter.dayOfWeek = Number(query.dayOfWeek);
+  if (query.dayOfWeek !== undefined && query.dayOfWeek !== "") {
+    filter.dayOfWeek = query.dayOfWeek;
   }
 
   if (query.faculty) {
@@ -31,6 +42,7 @@ const listTimetableEntries = async (query) => {
   }
 
   const options = normalizePaginationOptions(query);
+  options.populate = POPULATE_OPTIONS;
 
   if (query.search) {
     filter.$text = { $search: query.search };
@@ -45,7 +57,7 @@ const createTimetableEntry = async (payload) => {
 };
 
 const getTimetableEntryById = async (id) => {
-  return TimetableRepository.requireById(id, { lean: true });
+  return TimetableRepository.requireById(id, { lean: true, populate: POPULATE_OPTIONS });
 };
 
 const updateTimetableEntry = async (id, update) => {
@@ -57,8 +69,67 @@ const updateTimetableEntry = async (id, update) => {
   });
 };
 
+const Student = require("../models/Student.model");
+const Faculty = require("../models/Faculty.model");
+const AcademicTerm = require("../models/AcademicTerm.model");
+const Timetable = require("../models/Timetable.model");
+
 const deleteTimetableEntry = async (id) => {
   return TimetableRepository.softDeleteById(id);
+};
+
+const getMyTimetable = async (user, query = {}) => {
+  let academicTermId = query.academicTerm;
+  if (!academicTermId) {
+    const currentTerm = await AcademicTerm.findOne({ isCurrent: true, isDeleted: false });
+    if (currentTerm) {
+      academicTermId = currentTerm._id;
+    }
+  }
+
+  if (!academicTermId) {
+    return [];
+  }
+
+  const filter = {
+    academicTerm: academicTermId,
+    isDeleted: false,
+    status: "ACTIVE",
+  };
+
+  if (user.role === "STUDENT") {
+    const student = await Student.findOne({ user: user._id, isDeleted: false });
+    if (!student) {
+      throw new Error("Student profile not found");
+    }
+    filter.department = student.department;
+    if (student.section) {
+      filter.section = student.section;
+    }
+    if (student.currentSemester) {
+      filter.semester = student.currentSemester;
+    }
+    if (student.batchYear) {
+      filter.batchYear = student.batchYear;
+    }
+  } else if (user.role === "FACULTY") {
+    const faculty = await Faculty.findOne({ user: user._id, isDeleted: false });
+    if (!faculty) {
+      throw new Error("Faculty profile not found");
+    }
+    filter.faculty = faculty._id;
+  } else {
+    throw new Error("Timetable is only available for students and faculty");
+  }
+
+  return Timetable.find(filter)
+    .populate([
+      { path: "academicTerm", select: "code name academicYear" },
+      { path: "department", select: "code name" },
+      { path: "course", select: "code title" },
+      { path: "faculty", select: "employeeId designation", populate: { path: "user", select: "firstName lastName email" } },
+    ])
+    .lean();
 };
 
 module.exports = {
@@ -67,4 +138,5 @@ module.exports = {
   getTimetableEntryById,
   updateTimetableEntry,
   deleteTimetableEntry,
+  getMyTimetable,
 };

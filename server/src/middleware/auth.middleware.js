@@ -3,6 +3,10 @@ const User = require("../models/User.model");
 const ApiError = require("../utils/ApiError");
 
 const extractBearerToken = (req) => {
+  if (req.query && req.query.token) {
+    return req.query.token;
+  }
+
   const header = req.get("authorization");
 
   if (!header) {

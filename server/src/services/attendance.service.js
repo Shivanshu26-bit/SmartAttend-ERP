@@ -385,8 +385,28 @@ const getAttendanceRecordById = async (id) => {
   return AttendanceRepository.requireById(id, { lean: true });
 };
 
+const updateAttendanceRecord = async (id, payload, userId) => {
+  const record = await AttendanceRecord.findById(id);
+  if (!record) {
+    throw ApiError.notFound("Attendance record not found");
+  }
+
+  if (payload.status) {
+    record.status = payload.status;
+  }
+  if (payload.reason !== undefined) {
+    record.reason = payload.reason;
+  }
+  record.recordedBy = userId;
+  record.recordedAt = new Date();
+
+  await record.save();
+  return record;
+};
+
 module.exports = {
   listAttendanceRecords,
   createAttendanceRecords,
   getAttendanceRecordById,
+  updateAttendanceRecord,
 };

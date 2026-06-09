@@ -13,7 +13,15 @@ const coreModels = [
   require("../models/Student.model"),
   require("../models/Enrollment.model"),
   require("../models/AcademicTerm.model"),
-  require("../models/Timetable.model")
+  require("../models/Timetable.model"),
+  require("../models/AttendanceRecord.model"),
+  require("../models/Gradebook.model"),
+  require("../models/ParentProfile.model"),
+  require("../models/Company.model"),
+  require("../models/PlacementDrive.model"),
+  require("../models/PlacementApplication.model"),
+  require("../models/FeeStructure.model"),
+  require("../models/FeePayment.model")
 ];
 
 const createCoreIndexes = async ({ sync = false } = {}) => {

@@ -17,7 +17,7 @@ const redactValue = (value) => {
   }
 
   const clone = { ...value };
-  const sensitiveKeys = ["password", "token", "secret", "authorization", "cookie", "apiKey", "accessSecret", "refreshSecret"];
+  const sensitiveKeys = ["password", "token", "secret", "authorization", "cookie", "apiKey", "accessSecret", "refreshSecret", "descriptor", "face"];
 
   for (const key of Object.keys(clone)) {
     const lower = key.toLowerCase();

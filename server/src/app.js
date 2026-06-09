@@ -41,18 +41,32 @@ app.use(
 app.use(cors(corsOptions));
 app.options("*", cors(corsOptions));
 
-app.use(
-  rateLimit({
-    windowMs: env.rateLimit.windowMs,
-    max: env.rateLimit.max,
-    standardHeaders: true,
-    legacyHeaders: false,
-    message: {
-      success: false,
-      message: "Too many requests. Please try again later."
-    }
-  })
-);
+const apiLimiter = rateLimit({
+  windowMs: env.rateLimit.windowMs,
+  max: env.rateLimit.max,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many requests. Please try again later."
+  }
+});
+
+const strictLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many authentication or verification attempts. Please try again in 1 minute."
+  }
+});
+
+app.use(`${env.apiPrefix}/auth/login`, strictLimiter);
+app.use(`${env.apiPrefix}/face/match`, strictLimiter);
+app.use(`${env.apiPrefix}/gps/verify`, strictLimiter);
+app.use(apiLimiter);
 
 app.use(
   morgan("combined", {

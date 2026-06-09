@@ -9,6 +9,7 @@ const {
 const {
   createAttendanceRecordsSchema,
   listAttendanceQuerySchema,
+  updateAttendanceRecordSchema,
   idParamSchema,
 } = require("../validators/attendance.validator");
 
@@ -30,6 +31,12 @@ router.get(
   "/records/:id",
   validateParams(idParamSchema),
   attendanceController.getAttendanceRecordById,
+);
+router.patch(
+  "/records/:id",
+  validateParams(idParamSchema),
+  validateBody(updateAttendanceRecordSchema),
+  attendanceController.updateAttendanceRecord,
 );
 
 module.exports = router;
