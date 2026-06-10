@@ -1,4 +1,34 @@
 node_modules/
 .env
+
+# Build output
 dist/
 build/
+
+# Runtime logs
+logs/
+*.log
+server/logs/
+
+# Development scratch files
+scratch/
+server/scratch/
+
+# One-off scripts (non-project code)
+server/unlock_po.js
+server/baseline_collector.js
+server/explain_benchmarks.js
+server/explain_query1.js
+server/fix_indexes.js
+server/seed_phase5.js
+server/get_live_stats.js
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS artifacts
+.DS_Store
+Thumbs.db
