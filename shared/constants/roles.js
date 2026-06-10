@@ -1,13 +1,17 @@
 const {
   ADMIN_PERMISSIONS,
   FACULTY_PERMISSIONS,
-  STUDENT_PERMISSIONS
+  STUDENT_PERMISSIONS,
+  PARENT_PERMISSIONS,
+  PLACEMENT_OFFICER_PERMISSIONS
 } = require("./permissions");
 
 const ROLES = Object.freeze({
   STUDENT: "STUDENT",
   FACULTY: "FACULTY",
-  ADMIN: "ADMIN"
+  ADMIN: "ADMIN",
+  PARENT: "PARENT",
+  PLACEMENT_OFFICER: "PLACEMENT_OFFICER"
 });
 
 const ROLE_VALUES = Object.freeze(Object.values(ROLES));
@@ -15,13 +19,17 @@ const ROLE_VALUES = Object.freeze(Object.values(ROLES));
 const ROLE_LABELS = Object.freeze({
   [ROLES.STUDENT]: "Student",
   [ROLES.FACULTY]: "Faculty",
-  [ROLES.ADMIN]: "Administrator"
+  [ROLES.ADMIN]: "Administrator",
+  [ROLES.PARENT]: "Parent",
+  [ROLES.PLACEMENT_OFFICER]: "Placement Officer"
 });
 
 const ROLE_PERMISSIONS = Object.freeze({
   [ROLES.STUDENT]: STUDENT_PERMISSIONS,
   [ROLES.FACULTY]: FACULTY_PERMISSIONS,
-  [ROLES.ADMIN]: ADMIN_PERMISSIONS
+  [ROLES.ADMIN]: ADMIN_PERMISSIONS,
+  [ROLES.PARENT]: PARENT_PERMISSIONS,
+  [ROLES.PLACEMENT_OFFICER]: PLACEMENT_OFFICER_PERMISSIONS
 });
 
 const getDefaultPermissionsForRole = (role) => ROLE_PERMISSIONS[role] || [];

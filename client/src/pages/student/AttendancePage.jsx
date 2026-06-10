@@ -54,6 +54,7 @@ const AttendancePage = () => {
     return "bg-yellow-600/20 text-yellow-400";
   };
 
+  const token = localStorage.getItem("accessToken") || "";
   return (
     <div>
       <div className="mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -65,21 +66,21 @@ const AttendancePage = () => {
         </div>
         <div className="flex gap-2">
           <a
-            href="/api/reports/export/csv"
+            href={`/api/reports/export/csv?token=${token}`}
             download
             className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-100 rounded-lg text-sm font-semibold border border-slate-700 hover:border-slate-600 transition-all flex items-center gap-1.5"
           >
             Export CSV
           </a>
           <a
-            href="/api/reports/export/excel"
+            href={`/api/reports/export/excel?token=${token}`}
             download
             className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-100 rounded-lg text-sm font-semibold border border-slate-700 hover:border-slate-600 transition-all flex items-center gap-1.5"
           >
             Export Excel
           </a>
           <button
-            onClick={() => window.open("/api/reports/export/pdf", "_blank")}
+            onClick={() => window.open(`/api/reports/export/pdf?token=${token}`, "_blank")}
             className="px-4 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-sm font-semibold transition-all flex items-center gap-1.5"
           >
             Print PDF

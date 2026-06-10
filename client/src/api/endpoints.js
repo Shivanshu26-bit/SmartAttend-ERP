@@ -48,6 +48,7 @@ export const attendance = {
     apiClient.get("/attendance/records", { params: query }),
   getRecord: (id) => apiClient.get(`/attendance/records/${id}`),
   createRecords: (data) => apiClient.post("/attendance/records", data),
+  updateRecord: (id, data) => apiClient.patch(`/attendance/records/${id}`, data),
 };
 
 // Course endpoints
@@ -124,6 +125,16 @@ export const academicTerm = {
   updateAcademicTerm: (id, data) => apiClient.put(`/academic-terms/${id}`, data),
 };
 
+// Timetable endpoints
+export const timetable = {
+  listTimetableEntries: (query) => apiClient.get("/timetables", { params: query }),
+  getMyTimetable: (query) => apiClient.get("/timetables/my-timetable", { params: query }),
+  getTimetableEntry: (id) => apiClient.get(`/timetables/${id}`),
+  createTimetableEntry: (data) => apiClient.post("/timetables", data),
+  updateTimetableEntry: (id, data) => apiClient.put(`/timetables/${id}`, data),
+  deleteTimetableEntry: (id) => apiClient.delete(`/timetables/${id}`),
+};
+
 // Analytics endpoints
 export const analytics = {
   getDashboardStats: () => apiClient.get("/analytics/dashboard-stats"),
@@ -139,4 +150,70 @@ export const odLeave = {
   getRequest: (id) => apiClient.get(`/od-leaves/${id}`),
   actionRequest: (id, data) => apiClient.put(`/od-leaves/${id}/action`, data),
   overrideRequest: (id, data) => apiClient.put(`/od-leaves/${id}/override`, data),
+};
+
+// Course Allocation endpoints
+export const courseAllocation = {
+  listAllocations: (query) => apiClient.get("/course-allocations", { params: query }),
+  getAllocation: (id) => apiClient.get(`/course-allocations/${id}`),
+  createAllocation: (data) => apiClient.post("/course-allocations", data),
+  updateAllocation: (id, data) => apiClient.put(`/course-allocations/${id}`, data),
+  deleteAllocation: (id) => apiClient.delete(`/course-allocations/${id}`),
+};
+
+// Gradebook endpoints
+export const gradebook = {
+  listGrades: (query) => apiClient.get("/gradebook", { params: query }),
+  getTranscript: (query) => apiClient.get("/gradebook/transcript", { params: query }),
+  saveGrade: (data) => apiClient.post("/gradebook", data),
+  saveBulkGrades: (data) => apiClient.post("/gradebook/bulk", data),
+};
+
+// Settings endpoints
+export const settings = {
+  getSettings: () => apiClient.get("/settings"),
+  updateSettings: (data) => apiClient.put("/settings", data),
+};
+
+// Document endpoints
+export const documents = {
+  getTemplates: () => apiClient.get("/documents/templates"),
+  saveTemplate: (data) => apiClient.put("/documents/templates", data),
+  createRequest: (data) => apiClient.post("/documents/requests", data),
+  getRequests: () => apiClient.get("/documents/requests"),
+  approveRequest: (id) => apiClient.patch(`/documents/requests/${id}/approve`),
+  rejectRequest: (id, data) => apiClient.patch(`/documents/requests/${id}/reject`, data),
+};
+
+// Event endpoints
+export const events = {
+  createEvent: (data) => apiClient.post("/events", data),
+  getEvents: () => apiClient.get("/events"),
+  deleteEvent: (id) => apiClient.delete(`/events/${id}`),
+};
+
+// Parent endpoints
+export const parent = {
+  getChildren: () => apiClient.get("/parents/children"),
+  getChildDashboard: (studentId) => apiClient.get(`/parents/children/${studentId}/dashboard`),
+};
+
+// Placement endpoints
+export const placement = {
+  createCompany: (data) => apiClient.post("/placements/companies", data),
+  getCompanies: () => apiClient.get("/placements/companies"),
+  createDrive: (data) => apiClient.post("/placements/drives", data),
+  getDrives: () => apiClient.get("/placements/drives"),
+  applyDrive: (driveId, data) => apiClient.post(`/placements/drives/${driveId}/apply`, data),
+  getApplications: (query) => apiClient.get("/placements/applications", { params: query }),
+  updateApplicationStatus: (id, data) => apiClient.patch(`/placements/applications/${id}/status`, data),
+  getAnalytics: () => apiClient.get("/placements/analytics"),
+};
+
+// Fee endpoints
+export const fees = {
+  createStructure: (data) => apiClient.post("/fees/structures", data),
+  getStructures: () => apiClient.get("/fees/structures"),
+  getBalances: (query) => apiClient.get("/fees/balances", { params: query }),
+  recordPayment: (data) => apiClient.post("/fees/payments", data),
 };

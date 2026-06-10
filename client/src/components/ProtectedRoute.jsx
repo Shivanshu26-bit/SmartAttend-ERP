@@ -1,19 +1,28 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import useAuthStore from "../store/authStore";
 
 const ProtectedRoute = ({ children, requiredRole = null }) => {
-  const { isAuthenticated, user, getCurrentUser } = useAuthStore();
+  const { isAuthenticated, user } = useAuthStore();
+  const getCurrentUser = useAuthStore((state) => state.getCurrentUser);
   const location = useLocation();
-  const [isLoading, setIsLoading] = React.useState(!user && isAuthenticated);
+
+  // Use a ref so the effect only fires once on mount (not every time
+  // getCurrentUser reference changes due to Zustand re-renders)
+  const fetchedRef = useRef(false);
+  const [isLoading, setIsLoading] = React.useState(
+    isAuthenticated && !user
+  );
 
   useEffect(() => {
-    if (isAuthenticated && !user) {
+    if (isAuthenticated && !user && !fetchedRef.current) {
+      fetchedRef.current = true;
       getCurrentUser().finally(() => setIsLoading(false));
-    } else {
+    } else if (!isAuthenticated || user) {
       setIsLoading(false);
     }
-  }, [isAuthenticated, user, getCurrentUser]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAuthenticated]);
 
   if (isLoading) {
     return (
@@ -30,7 +39,12 @@ const ProtectedRoute = ({ children, requiredRole = null }) => {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  if (requiredRole && user?.role !== requiredRole) {
+  // If authenticated but user failed to load → back to login (token likely expired)
+  if (!user) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  if (requiredRole && user.role !== requiredRole) {
     return <Navigate to="/unauthorized" replace />;
   }
 

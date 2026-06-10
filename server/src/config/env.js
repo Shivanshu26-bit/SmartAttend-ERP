@@ -99,7 +99,7 @@ const schema = Joi.object({
     then: Joi.string().trim().min(1).required(),
     otherwise: Joi.string()
       .allow("")
-      .default("http://localhost:5173,http://localhost:3000"),
+      .default("http://localhost:5173,http://localhost:5174,http://localhost:3000"),
   }),
   CORS_CREDENTIALS: Joi.boolean()
     .truthy(...truthy)

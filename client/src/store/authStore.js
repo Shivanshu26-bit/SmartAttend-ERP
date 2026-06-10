@@ -63,7 +63,11 @@ const useAuthStore = create((set, get) => ({
   },
 
   getCurrentUser: async () => {
-    if (!get().isAuthenticated) return;
+    if (!get().isAuthenticated) return null;
+
+    // If user is already loaded, return immediately without another fetch
+    const existingUser = get().user;
+    if (existingUser) return existingUser;
 
     set({ isLoading: true, error: null });
     try {
@@ -77,10 +81,24 @@ const useAuthStore = create((set, get) => ({
 
       return data.user;
     } catch (error) {
-      set({
-        error: error.response?.data?.message || "Failed to load user",
-        isLoading: false,
-      });
+      // 401 means token is invalid/expired — clear auth state entirely
+      if (error.response?.status === 401) {
+        localStorage.removeItem("accessToken");
+        localStorage.removeItem("refreshToken");
+        set({
+          user: null,
+          accessToken: null,
+          refreshToken: null,
+          isAuthenticated: false,
+          isLoading: false,
+          error: "Session expired. Please log in again.",
+        });
+      } else {
+        set({
+          error: error.response?.data?.message || "Failed to load user",
+          isLoading: false,
+        });
+      }
       return null;
     }
   },

@@ -13,7 +13,18 @@ const isOriginAllowed = (origin) => {
     return true;
   }
 
-  return allowedOrigins.has(normalizeOrigin(origin));
+  if (allowedOrigins.has(normalizeOrigin(origin))) {
+    return true;
+  }
+
+  if (!env.isProduction) {
+    const norm = normalizeOrigin(origin);
+    if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(norm)) {
+      return true;
+    }
+  }
+
+  return false;
 };
 
 const corsOptions = {

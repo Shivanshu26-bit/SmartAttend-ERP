@@ -101,14 +101,14 @@ export default function AttendanceMonitor() {
 
   const loadSessions = async () => {
     try {
-      const res = await session.listSessions({ limit: 50, status: "OPEN" });
+      const res = await session.listSessions({ limit: 100 });
       setSessions(res.data.data || []);
     } catch (err) {
       console.error(err);
     }
   };
 
-  const handleSelectSession = (sessionId) => {
+  const handleSelectSession = async (sessionId) => {
     const prevSelected = selected;
     const nextSelected = sessions.find((s) => s._id === sessionId) || null;
 
@@ -124,6 +124,35 @@ export default function AttendanceMonitor() {
 
     setSelected(nextSelected);
     setRecords([]);
+    
+    if (nextSelected) {
+      setLoading(true);
+      try {
+        const res = await attendance.listRecords({
+          sessionId: nextSelected._id,
+          limit: 200,
+        });
+        setRecords(res.data.data || []);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    }
+  };
+
+  const handleUpdateStatus = async (recordId, newStatus) => {
+    try {
+      await attendance.updateRecord(recordId, {
+        status: newStatus,
+        reason: "Faculty manual correction",
+      });
+      setRecords((prev) =>
+        prev.map((r) => (r._id === recordId ? { ...r, status: newStatus } : r))
+      );
+    } catch (err) {
+      alert(err.response?.data?.message || "Failed to update record status");
+    }
   };
 
   const loadRecords = async () => {
@@ -176,7 +205,7 @@ export default function AttendanceMonitor() {
               <option value="">Select session</option>
               {sessions.map((s) => (
                 <option key={s._id} value={s._id}>
-                  {s.course?.name} • {s.section}
+                  {s.course?.name || s.course?.title || "Session"} • {s.section} ({s.status})
                 </option>
               ))}
             </select>
@@ -233,16 +262,26 @@ export default function AttendanceMonitor() {
                         {new Date(r.recordedAt).toLocaleString()}
                       </p>
                     </div>
-                    <div className="text-sm">
-                      <span
-                        className={`px-3 py-1 rounded-full text-xs font-bold ${
+                    <div className="flex items-center gap-2">
+                      <select
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 border focus:outline-none focus:border-cyan-500 cursor-pointer ${
                           r.status === "PRESENT"
-                            ? "bg-green-600/20 text-green-400 border border-green-500/20"
-                            : "bg-red-600/20 text-red-400 border border-red-500/20"
+                            ? "text-green-400 border-green-500/30"
+                            : r.status === "ABSENT"
+                            ? "text-red-400 border-red-500/30"
+                            : r.status === "LATE"
+                            ? "text-yellow-400 border-yellow-500/30"
+                            : "text-slate-300 border-slate-700"
                         }`}
+                        value={r.status}
+                        onChange={(e) => handleUpdateStatus(r._id, e.target.value)}
                       >
-                        {r.status}
-                      </span>
+                        <option value="PRESENT">PRESENT</option>
+                        <option value="ABSENT">ABSENT</option>
+                        <option value="LATE">LATE</option>
+                        <option value="EXCUSED">EXCUSED</option>
+                        <option value="ON_LEAVE">ON LEAVE</option>
+                      </select>
                     </div>
                   </div>
                 );

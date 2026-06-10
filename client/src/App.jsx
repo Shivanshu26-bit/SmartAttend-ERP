@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import useAuthStore from "./store/authStore";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -19,6 +19,9 @@ import MyODRequests from "./pages/student/MyODRequests";
 import SubmitODRequest from "./pages/student/SubmitODRequest";
 import StudentProfile from "./pages/student/StudentProfile";
 import StudentNotifications from "./pages/student/StudentNotifications";
+import ResultsPage from "./pages/student/ResultsPage";
+import StudentTimetablePage from "./pages/student/TimetablePage";
+import StudentDocumentRequests from "./pages/student/DocumentRequests";
 
 // Faculty Pages
 import FacultyDashboard from "./pages/faculty/FacultyDashboard";
@@ -26,6 +29,8 @@ import SessionsPage from "./pages/faculty/SessionsPage";
 import AttendanceMonitor from "./pages/faculty/AttendanceMonitor";
 import ODApprovals from "./pages/faculty/ODApprovals";
 import FacultyProfile from "./pages/faculty/FacultyProfile";
+import MarksEntryPage from "./pages/faculty/MarksEntryPage";
+import FacultyTimetablePage from "./pages/faculty/TimetablePage";
 
 // Admin Pages
 import AdminDashboard from "./pages/admin/AdminDashboard";
@@ -40,16 +45,90 @@ import ODManagement from "./pages/admin/ODManagement";
 import AuditLogs from "./pages/admin/AuditLogs";
 import NotificationCenter from "./pages/admin/NotificationCenter";
 import SystemSettings from "./pages/admin/SystemSettings";
+import AdminTimetablePage from "./pages/admin/TimetablePage";
+import CourseAllocationsPage from "./pages/admin/CourseAllocationsPage";
+import AdminDocumentApprovals from "./pages/admin/DocumentApprovals";
+import CalendarPage from "./pages/shared/CalendarPage";
+
+// New Phase 5 Pages
+import ParentDashboard from "./pages/parent/ParentDashboard";
+import PlacementDrives from "./pages/placement/PlacementDrives";
+import PlacementOfficerConsole from "./pages/placement/PlacementOfficerConsole";
+import FeePortal from "./pages/fee/FeePortal";
+
+const DashboardRedirect = () => {
+  const { user, isAuthenticated } = useAuthStore();
+  const getCurrentUser = useAuthStore((state) => state.getCurrentUser);
+  const fetchedRef = useRef(false);
+  const [isLoading, setIsLoading] = React.useState(isAuthenticated && !user);
+
+  useEffect(() => {
+    if (isAuthenticated && !user && !fetchedRef.current) {
+      fetchedRef.current = true;
+      getCurrentUser().finally(() => setIsLoading(false));
+    } else if (!isAuthenticated || user) {
+      setIsLoading(false);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAuthenticated]);
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-950">
+        <div className="text-center">
+          <div className="w-12 h-12 border-4 border-slate-700 border-t-cyan-500 rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-slate-400">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    // Auth failed to resolve — send back to login
+    return <Navigate to="/login" replace />;
+  }
+
+  if (user.role === "ADMIN") {
+    return <Navigate to="/admin/dashboard" replace />;
+  }
+
+  if (user.role === "FACULTY") {
+    return <Navigate to="/faculty/dashboard" replace />;
+  }
+
+  if (user.role === "PARENT") {
+    return <Navigate to="/parent/dashboard" replace />;
+  }
+
+  if (user.role === "PLACEMENT_OFFICER") {
+    return <Navigate to="/placement/console" replace />;
+  }
+
+  return <Navigate to="/student/dashboard" replace />;
+};
+
+const UnauthorizedPage = () => {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-slate-950 text-white">
+      <div className="text-center">
+        <h1 className="text-4xl font-bold text-red-500 mb-4">Unauthorized Access</h1>
+        <p className="text-slate-400 mb-6">You do not have permission to view this page.</p>
+        <button
+          onClick={() => window.location.href = "/dashboard"}
+          className="px-4 py-2 bg-cyan-500 hover:bg-cyan-400 rounded text-slate-950 font-medium"
+        >
+          Go to Dashboard
+        </button>
+      </div>
+    </div>
+  );
+};
 
 const App = () => {
-  const { isAuthenticated, getCurrentUser } = useAuthStore();
-
-  // Load user on app mount if authenticated
-  useEffect(() => {
-    if (isAuthenticated) {
-      getCurrentUser();
-    }
-  }, []);
 
   return (
     <BrowserRouter>
@@ -71,10 +150,39 @@ const App = () => {
           <Route path="/student/attendance" element={<AttendancePage />} />
           <Route path="/student/mark" element={<MarkAttendance />} />
           <Route path="/student/courses" element={<CoursesPage />} />
+          <Route path="/student/timetable" element={<StudentTimetablePage />} />
+          <Route path="/student/documents" element={<StudentDocumentRequests />} />
+          <Route path="/student/calendar" element={<CalendarPage />} />
           <Route path="/student/od-requests" element={<MyODRequests />} />
           <Route path="/student/od-requests/new" element={<SubmitODRequest />} />
           <Route path="/student/profile" element={<StudentProfile />} />
+          <Route path="/student/results" element={<ResultsPage />} />
           <Route path="/student/notifications" element={<StudentNotifications />} />
+          <Route path="/student/placement-drives" element={<PlacementDrives />} />
+          <Route path="/student/fee-portal" element={<FeePortal />} />
+        </Route>
+
+        {/* Parent Routes */}
+        <Route
+          element={
+            <ProtectedRoute requiredRole="PARENT">
+              <MainLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route path="/parent/dashboard" element={<ParentDashboard />} />
+        </Route>
+
+        {/* Placement Officer Routes */}
+        <Route
+          element={
+            <ProtectedRoute requiredRole="PLACEMENT_OFFICER">
+              <MainLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route path="/placement/drives" element={<PlacementDrives />} />
+          <Route path="/placement/console" element={<PlacementOfficerConsole />} />
         </Route>
 
         {/* Faculty Routes */}
@@ -88,7 +196,10 @@ const App = () => {
           <Route path="/faculty/dashboard" element={<FacultyDashboard />} />
           <Route path="/faculty/sessions" element={<SessionsPage />} />
           <Route path="/faculty/courses" element={<CoursesPage />} />
+          <Route path="/faculty/timetable" element={<FacultyTimetablePage />} />
+          <Route path="/faculty/calendar" element={<CalendarPage />} />
           <Route path="/faculty/od-requests" element={<ODApprovals />} />
+          <Route path="/faculty/marks" element={<MarksEntryPage />} />
           <Route path="/faculty/profile" element={<FacultyProfile />} />
           <Route path="/faculty/notifications" element={<NotificationCenter />} />
           <Route
@@ -114,7 +225,11 @@ const App = () => {
           <Route path="/admin/faculties" element={<AdminFacultiesPage />} />
           <Route path="/admin/students" element={<AdminStudentsPage />} />
           <Route path="/admin/od-management" element={<ODManagement />} />
+          <Route path="/admin/documents" element={<AdminDocumentApprovals />} />
+          <Route path="/admin/calendar" element={<CalendarPage />} />
           <Route path="/admin/audit-logs" element={<AuditLogs />} />
+          <Route path="/admin/timetable" element={<AdminTimetablePage />} />
+          <Route path="/admin/allocations" element={<CourseAllocationsPage />} />
           <Route path="/admin/notifications" element={<NotificationCenter />} />
           <Route path="/admin/settings" element={<SystemSettings />} />
         </Route>
@@ -123,8 +238,9 @@ const App = () => {
         <Route path="/" element={<Navigate to="/login" replace />} />
         <Route
           path="/dashboard"
-          element={<Navigate to="/student/dashboard" replace />}
+          element={<DashboardRedirect />}
         />
+        <Route path="/unauthorized" element={<UnauthorizedPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

@@ -57,9 +57,14 @@ const denyRoles = (...roles) => {
 
 module.exports = {
   requireRoles,
+  requireRole: requireRoles,
+  requireAnyRole: requireRoles,
+  authorize: requireRoles,
+  authorizeRoles: requireRoles,
   denyRoles,
   requireStudent: requireRoles(ROLES.STUDENT),
   requireFaculty: requireRoles(ROLES.FACULTY),
   requireAdmin: requireRoles(ROLES.ADMIN),
   requireStaff: requireRoles(ROLES.FACULTY, ROLES.ADMIN)
 };
+
