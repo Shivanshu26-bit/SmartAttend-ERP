@@ -2,6 +2,7 @@ const GeofenceRepository = require("../repositories/geofence.repository");
 const Faculty = require("../models/Faculty.model");
 const Student = require("../models/Student.model");
 const Timetable = require("../models/Timetable.model");
+const AttendanceSession = require("../models/AttendanceSession.model");
 const ApiError = require("../utils/ApiError");
 const { validateCoordinates, isInsideRadius } = require("../utils/geoUtils");
 const env = require("../config/env");
@@ -109,6 +110,7 @@ const verifyStudentLocation = async ({
   geofenceId,
   timetableId,
   facultyId,
+  attendanceSessionId,
 }) => {
   if (studentId) {
     const student = await Student.findOne({
@@ -117,6 +119,20 @@ const verifyStudentLocation = async ({
     }).lean();
     if (!student) {
       throw ApiError.notFound("Student not found", { studentId });
+    }
+  }
+
+  if (attendanceSessionId) {
+    const sessionObj = await AttendanceSession.findOne({
+      _id: attendanceSessionId,
+      isDeleted: { $ne: true },
+    }).lean();
+    if (sessionObj) {
+      if (sessionObj.timetableEntry) {
+        timetableId = sessionObj.timetableEntry;
+      } else {
+        facultyId = sessionObj.faculty;
+      }
     }
   }
 

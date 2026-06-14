@@ -105,6 +105,9 @@ app.get(`${env.apiPrefix}/health`, (req, res) => {
   });
 });
 
+const { demoModeMiddleware } = require("./middleware/demoMode");
+app.use(demoModeMiddleware);
+
 const routes = require("./routes");
 
 if (typeof routes === "function") {

@@ -10,8 +10,16 @@ const normalizePaginationOptions = (query) => ({
 const listCourses = async (query) => {
   const filter = {};
 
+  if (query._ids) {
+    filter._id = { $in: query._ids };
+  }
+
   if (query.department) {
     filter.department = query.department;
+  }
+
+  if (query.semester) {
+    filter.semester = query.semester;
   }
 
   if (query.status) {

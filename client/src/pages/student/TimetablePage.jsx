@@ -119,59 +119,81 @@ const StudentTimetablePage = () => {
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-4">
-          {activeDayEntries.map((entry) => (
-            <Card key={entry._id} className="border-l-4 border-l-cyan-500 bg-slate-900/40 backdrop-blur-md">
-              <CardContent className="p-6">
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  
-                  {/* Left Side: Time and Course */}
-                  <div className="flex items-start gap-4">
-                    <div className="bg-slate-800/80 border border-slate-700/50 rounded-xl p-3 text-center min-w-[100px] flex flex-col justify-center">
-                      <Clock className="w-4 h-4 text-cyan-400 mx-auto mb-1" />
-                      <span className="text-sm font-semibold text-slate-100">{entry.startTime}</span>
-                      <span className="text-xs text-slate-400 mt-0.5">{entry.endTime}</span>
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-semibold px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-                          {entry.sessionType}
-                        </span>
-                        <span className="text-xs text-slate-500 font-medium">{entry.course?.code}</span>
-                      </div>
-                      <h3 className="text-lg font-bold text-slate-100 mt-1">{entry.course?.title}</h3>
-                      <p className="text-sm text-slate-400 mt-1 flex items-center gap-1.5">
-                        <BookOpen className="w-4 h-4 text-slate-500" />
-                        Instructor: <span className="text-slate-300 font-medium">{entry.faculty?.user ? `${entry.faculty.user.firstName} ${entry.faculty.user.lastName}` : "N/A"}</span>
-                      </p>
-                    </div>
-                  </div>
+        <div className="relative pl-6 sm:pl-8 space-y-6 before:absolute before:left-3.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-gradient-to-b before:from-cyan-500 before:via-blue-500 before:to-slate-800">
+          {activeDayEntries.map((entry, idx) => (
+            <div key={entry._id} className="relative group">
+              {/* Timeline marker node */}
+              <div className="absolute -left-9 sm:-left-11 top-6 w-7 h-7 rounded-full bg-slate-950 border-2 border-cyan-500 flex items-center justify-center shadow-[0_0_10px_rgba(6,182,212,0.4)] group-hover:border-white transition-all duration-300">
+                <span className="text-[10px] font-bold text-cyan-400 group-hover:text-white">{entry.slotNumber || (idx + 1)}</span>
+              </div>
 
-                  {/* Right Side: Location and Room */}
-                  <div className="flex items-center md:text-right">
-                    {entry.isOnline ? (
-                      <a
-                        href={entry.meetingUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-4 py-2 rounded-lg font-semibold text-sm transition-all duration-200"
-                      >
-                        <Video className="w-4 h-4" /> Join Online Class
-                      </a>
-                    ) : (
-                      <div className="flex items-center gap-2 md:justify-end text-slate-300 bg-slate-800/40 px-4 py-2.5 rounded-lg border border-slate-700/30">
-                        <MapPin className="w-4 h-4 text-slate-500" />
-                        <div>
-                          <span className="font-semibold text-slate-200 block text-sm">Room {entry.room}</span>
-                          <span className="text-xs text-slate-500 block">{entry.building || "Main Campus"}</span>
+              <Card className="border border-slate-800/80 bg-gradient-to-r from-slate-900/60 to-slate-900/10 backdrop-blur-md hover:border-cyan-500/30 hover:translate-x-1 hover:shadow-lg hover:shadow-cyan-500/5 transition-all duration-300">
+                <CardContent className="p-5 sm:p-6">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    
+                    {/* Left Side: Time and Course */}
+                    <div className="flex flex-col sm:flex-row items-start gap-4">
+                      <div className="bg-slate-950 border border-slate-850 rounded-xl px-4 py-2.5 text-center min-w-[100px] flex flex-col justify-center shadow-inner">
+                        <div className="flex items-center gap-1 justify-center text-[10px] uppercase font-bold text-cyan-500 tracking-wider">
+                          <Clock className="w-3 h-3" />
+                          Timing
                         </div>
+                        <span className="text-sm font-extrabold text-slate-100 mt-1">{entry.startTime}</span>
+                        <span className="text-xs text-slate-450 mt-0.5">{entry.endTime}</span>
                       </div>
-                    )}
-                  </div>
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 uppercase tracking-wider">
+                            {entry.sessionType || "Lecture"}
+                          </span>
+                          {entry.course?.code && (
+                            <span className="text-xs text-slate-500 font-bold bg-slate-800/40 px-2 py-0.5 rounded border border-slate-700/30">
+                              Code: {entry.course.code}
+                            </span>
+                          )}
+                        </div>
+                        <h3 className="text-lg font-black text-slate-100 mt-1.5 group-hover:text-cyan-400 transition-colors">
+                          {entry.course?.title || entry.course?.name || "Subject Not Available"}
+                        </h3>
+                        <p className="text-xs text-slate-400 mt-2 flex items-center gap-1.5">
+                          <span className="inline-block w-6 h-6 rounded-full bg-slate-800 flex items-center justify-center text-[10px] font-bold text-slate-300 border border-slate-700/50">
+                            Dr
+                          </span>
+                          Lecturer: <span className="text-slate-200 font-semibold">{entry.faculty?.user ? `Dr. ${entry.faculty.user.firstName} ${entry.faculty.user.lastName}` : "Not Assigned"}</span>
+                        </p>
+                      </div>
+                    </div>
 
-                </div>
-              </CardContent>
-            </Card>
+                    {/* Right Side: Location and Room */}
+                    <div className="flex items-center md:text-right shrink-0">
+                      {entry.isOnline ? (
+                        <a
+                          href={entry.meetingUrl || "#"}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 px-5 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider shadow-lg shadow-emerald-500/10 transition-all duration-300"
+                        >
+                          <Video className="w-3.5 h-3.5" /> Join Online Lecture
+                        </a>
+                      ) : (
+                        <div className="flex items-center gap-2.5 md:justify-end text-slate-300 bg-slate-950/80 px-4 py-2.5 rounded-xl border border-slate-850 shadow-inner">
+                          <div className="w-8 h-8 rounded-lg bg-slate-900 flex items-center justify-center text-slate-500">
+                            <MapPin className="w-4 h-4" />
+                          </div>
+                          <div>
+                            <span className="font-extrabold text-slate-100 block text-xs tracking-wide">
+                              {entry.room || entry.roomNumber ? `Room ${entry.room || entry.roomNumber}` : "Room TBA"}
+                            </span>
+                            <span className="text-[10px] text-slate-500 block uppercase tracking-widest">{entry.building || "Academic Block A"}</span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
           ))}
         </div>
       )}

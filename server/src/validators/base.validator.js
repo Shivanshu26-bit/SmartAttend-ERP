@@ -4,7 +4,11 @@ const ApiError = require("../utils/ApiError");
 
 const objectId = Joi.string()
   .trim()
+  .allow("", null)
   .custom((value, helper) => {
+    if (value === "" || value === null) {
+      return value;
+    }
     if (!mongoose.isValidObjectId(value)) {
       return helper.error("any.invalid");
     }

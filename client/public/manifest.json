@@ -1,0 +1,17 @@
+{
+  "short_name": "SmartAttend",
+  "name": "SmartAttend ERP Attendance System",
+  "description": "Biometric face recognition and location-verified academic ERP attendance app.",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "512x512"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#020617",
+  "theme_color": "#06b6d4",
+  "display": "standalone",
+  "orientation": "portrait"
+}

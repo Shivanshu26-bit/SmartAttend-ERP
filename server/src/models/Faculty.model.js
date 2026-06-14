@@ -38,12 +38,24 @@ const facultySchema = new mongoose.Schema(
       maxlength: 40,
       match: [/^[A-Z0-9-]+$/, "Employee ID can contain uppercase letters, numbers, and hyphens only"]
     },
+    school: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "School",
+      required: true,
+      index: true
+    },
     department: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Department",
       required: true,
       index: true
     },
+    subjects: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Course"
+      }
+    ],
     designation: {
       type: String,
       enum: Object.values(DESIGNATIONS),

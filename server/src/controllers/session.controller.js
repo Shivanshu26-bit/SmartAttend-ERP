@@ -4,7 +4,17 @@ const { logEvent } = require("../services/audit.service");
 
 const listSessions = async (req, res, next) => {
   try {
-    const result = await sessionService.listSessions(req.query);
+    const query = { ...req.query };
+    if (req.user && req.user.role === "FACULTY") {
+      const Faculty = require("../models/Faculty.model");
+      const facultyProfile = await Faculty.findOne({ user: req.user._id, isDeleted: false });
+      if (facultyProfile) {
+        query.faculty = facultyProfile._id.toString();
+      } else {
+        query.faculty = "000000000000000000000000";
+      }
+    }
+    const result = await sessionService.listSessions(query);
     ApiResponse.paginated(
       res,
       result.items,
@@ -39,6 +49,14 @@ const createSession = async (req, res, next) => {
 const getSessionById = async (req, res, next) => {
   try {
     const session = await sessionService.getSessionById(req.params.id);
+    if (req.user && req.user.role === "FACULTY") {
+      const Faculty = require("../models/Faculty.model");
+      const facultyProfile = await Faculty.findOne({ user: req.user._id, isDeleted: false });
+      if (facultyProfile && session.faculty.toString() !== facultyProfile._id.toString()) {
+        const ApiError = require("../utils/ApiError");
+        throw ApiError.forbidden("You do not have access to this attendance session");
+      }
+    }
     ApiResponse.ok(res, session, "Attendance session loaded successfully");
   } catch (error) {
     next(error);

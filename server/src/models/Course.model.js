@@ -38,11 +38,22 @@ const courseSchema = new mongoose.Schema(
       minlength: 2,
       maxlength: 200
     },
+    school: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "School",
+      required: true,
+      index: true
+    },
     department: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Department",
       required: true,
       index: true
+    },
+    semester: {
+      type: Number,
+      required: true,
+      default: 1
     },
     academicLevel: {
       type: String,

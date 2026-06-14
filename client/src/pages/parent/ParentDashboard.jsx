@@ -2,14 +2,24 @@ import React, { useState, useEffect } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "../../components/Card";
 import { parent } from "../../api/endpoints";
 import Alert from "../../components/Alert";
-import { Clock, BookOpen, GraduationCap, Calendar, FileText, User, AlertTriangle } from "lucide-react";
+import { Clock, BookOpen, GraduationCap, Calendar, FileText, User, AlertTriangle, Bell } from "lucide-react";
+
 
 const ParentDashboard = () => {
   const [children, setChildren] = useState([]);
   const [selectedChildId, setSelectedChildId] = useState("");
+  const [error, setError] = useState(null);
   const [dashboardData, setDashboardData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+
+  const getTodayStatus = () => {
+    if (!dashboardData || !dashboardData.history || dashboardData.history.length === 0) return "No Class / Unmarked";
+    const todayStr = new Date().toDateString();
+    const todayRecord = dashboardData.history.find(r => new Date(r.recordedAt || r.createdAt).toDateString() === todayStr);
+    return todayRecord ? todayRecord.status : "No Class / Unmarked";
+  };
+
+  const lastRecord = dashboardData?.history?.[0] || null;
 
   useEffect(() => {
     loadChildren();
@@ -128,7 +138,7 @@ const ParentDashboard = () => {
                 <div>
                   <p className="text-xs text-slate-400 font-medium">Cumulative CGPA</p>
                   <h3 className="text-lg font-bold text-slate-100 mt-1">
-                    {dashboardData.cgpa || "N/A"}
+                    {dashboardData.cgpa ? dashboardData.cgpa : <span className="text-slate-500 text-sm font-normal">Not yet available</span>}
                   </h3>
                 </div>
               </CardContent>
@@ -147,6 +157,62 @@ const ParentDashboard = () => {
                 </div>
               </CardContent>
             </Card>
+          </div>
+
+          {/* Smart Attendance Telemetry Panel */}
+          <div className="bg-slate-900/60 border border-slate-850 p-5 rounded-2xl backdrop-blur-md grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div className="border-r border-slate-800/60 pr-4 last:border-0">
+              <p className="text-[10px] uppercase font-bold tracking-wider text-slate-500">Today's Status</p>
+              <p className={`text-base font-bold mt-1.5 ${getTodayStatus() === 'PRESENT' ? 'text-green-400' : getTodayStatus() === 'ABSENT' ? 'text-red-400' : 'text-slate-300'}`}>
+                {getTodayStatus()}
+              </p>
+            </div>
+
+            <div className="border-r border-slate-800/60 pr-4 last:border-0">
+              <p className="text-[10px] uppercase font-bold tracking-wider text-slate-500">Last Attendance Session</p>
+              {lastRecord ? (
+                <div className="mt-1">
+                  <p className="text-xs font-semibold text-slate-200 truncate">{lastRecord.attendanceSession?.course?.name || "Attendance Checked"}</p>
+                  <p className="text-[10px] text-slate-400 mt-0.5">{new Date(lastRecord.recordedAt || lastRecord.createdAt).toLocaleString()}</p>
+                </div>
+              ) : (
+                <p className="text-xs text-slate-400 mt-1.5">No recent check-ins</p>
+              )}
+            </div>
+
+            <div className="border-r border-slate-800/60 pr-4 last:border-0">
+              <p className="text-[10px] uppercase font-bold tracking-wider text-slate-500">Face Recognition Result</p>
+              {lastRecord?.metadata?.verificationResult?.faceMatch ? (
+                <div className="mt-1">
+                  <span className={`text-xs font-bold px-2 py-0.5 rounded ${lastRecord.metadata.verificationResult.faceMatch.passed ? 'bg-green-500/15 text-green-400' : 'bg-red-500/15 text-red-400'}`}>
+                    {lastRecord.metadata.verificationResult.faceMatch.passed ? 'Verified' : 'Failed'}
+                  </span>
+                  <span className="text-[10px] text-slate-400 block mt-1">
+                    Similarity: {(lastRecord.metadata.verificationResult.faceMatch.bestMatch?.score * 100).toFixed(1)}%
+                  </span>
+                </div>
+              ) : (
+                <p className="text-xs text-slate-400 mt-1.5">Manual Entry / Faculty Checked</p>
+              )}
+            </div>
+
+            <div>
+              <p className="text-[10px] uppercase font-bold tracking-wider text-slate-500">GPS Verification Status</p>
+              {lastRecord?.metadata?.verificationResult?.gps ? (
+                <div className="mt-1">
+                  <span className={`text-xs font-bold px-2 py-0.5 rounded ${lastRecord.metadata.verificationResult.gps.passed ? 'bg-green-500/15 text-green-400' : 'bg-red-500/15 text-red-400'}`}>
+                    {lastRecord.metadata.verificationResult.gps.passed ? 'Verified Geofence' : 'Outside Boundary'}
+                  </span>
+                  {lastRecord.metadata.verificationResult.gps.distanceMeters !== undefined && (
+                    <span className="text-[10px] text-slate-400 block mt-1">
+                      Distance: {Math.round(lastRecord.metadata.verificationResult.gps.distanceMeters)}m from center
+                    </span>
+                  )}
+                </div>
+              ) : (
+                <p className="text-xs text-slate-400 mt-1.5">Manual Entry / Faculty Checked</p>
+              )}
+            </div>
           </div>
 
           {/* Attendance Warning */}

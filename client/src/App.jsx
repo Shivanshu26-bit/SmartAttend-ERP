@@ -9,6 +9,9 @@ import MainLayout from "./layouts/MainLayout";
 
 // Auth Pages
 import LoginPage from "./pages/auth/LoginPage";
+import ForgotPasswordPage from "./pages/auth/ForgotPasswordPage";
+import ResetPasswordPage from "./pages/auth/ResetPasswordPage";
+import VerifyEmailPage from "./pages/auth/VerifyEmailPage";
 
 // Student Pages
 import StudentDashboard from "./pages/student/StudentDashboard";
@@ -22,6 +25,7 @@ import StudentNotifications from "./pages/student/StudentNotifications";
 import ResultsPage from "./pages/student/ResultsPage";
 import StudentTimetablePage from "./pages/student/TimetablePage";
 import StudentDocumentRequests from "./pages/student/DocumentRequests";
+import EnrollFace from "./pages/student/EnrollFace";
 
 // Faculty Pages
 import FacultyDashboard from "./pages/faculty/FacultyDashboard";
@@ -49,6 +53,7 @@ import AdminTimetablePage from "./pages/admin/TimetablePage";
 import CourseAllocationsPage from "./pages/admin/CourseAllocationsPage";
 import AdminDocumentApprovals from "./pages/admin/DocumentApprovals";
 import CalendarPage from "./pages/shared/CalendarPage";
+import ProxyDetection from "./pages/admin/ProxyDetection";
 
 // New Phase 5 Pages
 import ParentDashboard from "./pages/parent/ParentDashboard";
@@ -80,7 +85,7 @@ const DashboardRedirect = () => {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-950">
         <div className="text-center">
-          <div className="w-12 h-12 border-4 border-slate-700 border-t-cyan-500 rounded-full animate-spin mx-auto mb-4" />
+          <div className="w-12 h-12 border-4 border-slate-700 border-t-primary-500 rounded-full animate-spin mx-auto mb-4" />
           <p className="text-slate-400">Loading...</p>
         </div>
       </div>
@@ -119,7 +124,7 @@ const UnauthorizedPage = () => {
         <p className="text-slate-400 mb-6">You do not have permission to view this page.</p>
         <button
           onClick={() => window.location.href = "/dashboard"}
-          className="px-4 py-2 bg-cyan-500 hover:bg-cyan-400 rounded text-slate-950 font-medium"
+          className="px-4 py-2 bg-primary-500 hover:bg-primary-600 rounded text-white font-medium"
         >
           Go to Dashboard
         </button>
@@ -136,6 +141,9 @@ const App = () => {
         {/* Auth Routes */}
         <Route element={<AuthLayout />}>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/password-reset/confirm" element={<ResetPasswordPage />} />
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
         </Route>
 
         {/* Student Routes */}
@@ -147,6 +155,7 @@ const App = () => {
           }
         >
           <Route path="/student/dashboard" element={<StudentDashboard />} />
+          <Route path="/student/enroll-face" element={<EnrollFace />} />
           <Route path="/student/attendance" element={<AttendancePage />} />
           <Route path="/student/mark" element={<MarkAttendance />} />
           <Route path="/student/courses" element={<CoursesPage />} />
@@ -201,7 +210,7 @@ const App = () => {
           <Route path="/faculty/od-requests" element={<ODApprovals />} />
           <Route path="/faculty/marks" element={<MarksEntryPage />} />
           <Route path="/faculty/profile" element={<FacultyProfile />} />
-          <Route path="/faculty/notifications" element={<NotificationCenter />} />
+          <Route path="/faculty/notifications" element={<StudentNotifications />} />
           <Route
             path="/faculty/attendance-monitor"
             element={<AttendanceMonitor />}
@@ -218,6 +227,7 @@ const App = () => {
         >
           <Route path="/admin/dashboard" element={<AdminDashboard />} />
           <Route path="/admin/analytics" element={<AttendanceAnalytics />} />
+          <Route path="/admin/proxy-detection" element={<ProxyDetection />} />
           <Route path="/admin/reports" element={<AttendanceReports />} />
           <Route path="/admin/users" element={<UsersPage />} />
           <Route path="/admin/departments" element={<DepartmentsPage />} />

@@ -1,9 +1,11 @@
 @import "tailwindcss/base";
 @import "tailwindcss/components";
 @import "tailwindcss/utilities";
+@import "theme.css";
 
 * {
   @apply transition-colors duration-200;
+  border-color: var(--color-border);
 }
 
 html {
@@ -11,7 +13,9 @@ html {
 }
 
 body {
-  @apply bg-slate-950 text-slate-100 antialiased;
+  background-color: var(--color-bg);
+  color: var(--color-text-primary);
+  @apply antialiased;
 }
 
 /* Scrollbar Styling */
@@ -20,7 +24,7 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  @apply bg-slate-900;
+  background-color: var(--color-surface);
 }
 
 ::-webkit-scrollbar-thumb {
@@ -31,41 +35,42 @@ body {
 input,
 textarea,
 select {
-  @apply bg-slate-900 border-slate-700 text-slate-100 placeholder-slate-500;
+  background-color: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-text-primary);
+  @apply placeholder-slate-500 rounded-lg border px-4 py-2.5 text-sm focus:outline-none transition-all duration-200;
 }
 
 input:focus,
 textarea:focus,
 select:focus {
-  @apply border-cyan-500 ring-cyan-500 ring-1;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
 }
 
 /* Buttons base */
-button {
-  @apply font-medium rounded-lg transition-all duration-200;
+button, .btn {
+  @apply font-medium rounded-lg transition-all duration-200 px-4 py-2 text-sm;
 }
 
 /* Cards */
 .card {
-  @apply bg-slate-900 border border-slate-800 rounded-lg shadow-lg;
+  background-color: var(--color-card);
+  border: 1px solid var(--color-border);
+  @apply rounded-xl shadow-lg;
 }
 
 .card-hover {
-  @apply hover:border-slate-700 hover:shadow-xl;
+  @apply hover:shadow-xl transition-all duration-300;
 }
 
-/* Gradients */
-.gradient-cyan {
-  @apply bg-gradient-to-r from-cyan-500 to-cyan-600;
+/* Custom Gradients */
+.gradient-primary {
+  background: linear-gradient(135deg, var(--color-primary) 0%, #1D4ED8 100%);
 }
 
-.gradient-slate {
-  @apply bg-gradient-to-r from-slate-800 to-slate-900;
-}
-
-/* Glass effect */
-.glass {
-  @apply bg-slate-900/50 backdrop-blur-md border border-slate-700/30;
+.gradient-dark {
+  background: linear-gradient(135deg, var(--color-surface) 0%, var(--color-card) 100%);
 }
 
 /* Loading skeleton */
@@ -81,9 +86,9 @@ button {
 .animate-shimmer {
   background: linear-gradient(
     90deg,
-    rgba(15, 23, 42, 0.8),
-    rgba(30, 41, 59, 0.8),
-    rgba(15, 23, 42, 0.8)
+    var(--color-bg),
+    var(--color-card),
+    var(--color-bg)
   );
   background-size: 1000px 100%;
   animation: shimmer 2s infinite;

@@ -4,7 +4,35 @@ const { logEvent } = require("../services/audit.service");
 
 const listCourses = async (req, res, next) => {
   try {
-    const result = await courseService.listCourses(req.query);
+    const query = { ...req.query };
+
+    if (req.user) {
+      if (req.user.role === "STUDENT") {
+        const Student = require("../models/Student.model");
+        
+        const studentProfile = await Student.findOne({ user: req.user._id, isDeleted: false });
+        if (studentProfile) {
+          query.department = studentProfile.department;
+          query.semester = studentProfile.currentSemester;
+        } else {
+          query._ids = [];
+        }
+      } else if (req.user.role === "FACULTY") {
+        const Faculty = require("../models/Faculty.model");
+        const CourseAllocation = require("../models/CourseAllocation.model");
+        
+        const facultyProfile = await Faculty.findOne({ user: req.user._id, isDeleted: false });
+        if (facultyProfile) {
+          const allocations = await CourseAllocation.find({ faculty: facultyProfile._id });
+          const courseIds = allocations.map((a) => a.course);
+          query._ids = courseIds;
+        } else {
+          query._ids = [];
+        }
+      }
+    }
+
+    const result = await courseService.listCourses(query);
     ApiResponse.paginated(
       res,
       result.items,
@@ -35,6 +63,14 @@ const createCourse = async (req, res, next) => {
 const getCourseById = async (req, res, next) => {
   try {
     const course = await courseService.getCourseById(req.params.id);
+    if (req.user && req.user.role === "STUDENT") {
+      const Student = require("../models/Student.model");
+      const studentProfile = await Student.findOne({ user: req.user._id, isDeleted: false });
+      if (studentProfile && (course.department.toString() !== studentProfile.department.toString() || course.semester !== studentProfile.currentSemester)) {
+        const ApiError = require("../utils/ApiError");
+        throw ApiError.forbidden("You do not have access to this course");
+      }
+    }
     ApiResponse.ok(res, course, "Course loaded successfully");
   } catch (error) {
     next(error);

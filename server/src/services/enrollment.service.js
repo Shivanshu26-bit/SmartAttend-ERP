@@ -32,6 +32,7 @@ const listEnrollments = async (query) => {
   }
 
   const options = normalizePaginationOptions(query);
+  options.populate = ["course", { path: "student", populate: { path: "user" } }];
 
   if (query.search) {
     filter.$text = { $search: query.search };

@@ -69,7 +69,7 @@ const SessionsPage = () => {
     try {
       const [sessRes, coursesRes, termsRes] = await Promise.all([
         session.listSessions({ limit: 100 }),
-        course.listCourses({ limit: 200 }),
+        course.listCourses({ limit: 100 }),
         academicTerm.listAcademicTerms({ limit: 20 }),
       ]);
       setSessions(sessRes.data.data || []);
@@ -84,7 +84,8 @@ const SessionsPage = () => {
 
       // Load faculty profile to get department
       if (user?.facultyProfile) {
-        const facRes = await faculty.getFaculty(user.facultyProfile);
+        const facId = typeof user.facultyProfile === "object" && user.facultyProfile !== null ? user.facultyProfile._id : user.facultyProfile;
+        const facRes = await faculty.getFaculty(facId);
         setFacultyProfile(facRes.data.data || facRes.data);
       }
     } catch (err) {
@@ -252,58 +253,73 @@ const SessionsPage = () => {
               <p className="text-slate-400">No sessions found. Create your first session.</p>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-4">
               {sessions.map((s) => (
                 <div
                   key={s._id}
-                  className="flex items-center justify-between p-4 bg-slate-800/50 rounded-lg hover:bg-slate-800/70 transition-colors"
+                  className="flex flex-col sm:flex-row sm:items-center justify-between p-5 bg-gradient-to-r from-slate-900/60 to-slate-900/10 rounded-2xl border border-slate-800/80 hover:border-cyan-500/35 hover:scale-[1.005] hover:shadow-lg transition-all duration-300 gap-4"
                 >
                   <div className="flex-1 min-w-0">
-                    <h3 className="font-medium text-slate-100 truncate">
-                      {s.course?.name || "—"}
+                    <h3 className="font-extrabold text-slate-105 text-base truncate group-hover:text-cyan-400">
+                      {s.course?.name || "Subject Group"}
                     </h3>
-                    <div className="flex flex-wrap gap-4 text-sm text-slate-400 mt-1">
-                      <span className="flex items-center gap-1">
-                        <Calendar className="w-3.5 h-3.5" />
+                    <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-400 mt-2">
+                      <span className="flex items-center gap-1.5 font-medium">
+                        <Calendar className="w-3.5 h-3.5 text-slate-500" />
                         {s.sessionDate
-                          ? new Date(s.sessionDate).toLocaleDateString()
+                          ? new Date(s.sessionDate).toLocaleDateString(undefined, {dateStyle: 'medium'})
                           : s.scheduledAt
-                          ? new Date(s.scheduledAt).toLocaleDateString()
+                          ? new Date(s.scheduledAt).toLocaleDateString(undefined, {dateStyle: 'medium'})
                           : "—"}
                       </span>
-                      <span className="flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5" />
+                      <span className="flex items-center gap-1.5 font-medium">
+                        <Clock className="w-3.5 h-3.5 text-slate-500" />
                         {s.startTime} – {s.endTime}
                       </span>
-                      <span className="flex items-center gap-1">
-                        <Users className="w-3.5 h-3.5" />
+                      <span className="flex items-center gap-1.5 font-medium">
+                        <Users className="w-3.5 h-3.5 text-slate-500" />
                         Section {s.section}
                       </span>
                       {s.location && (
-                        <span className="flex items-center gap-1">
-                          <MapPin className="w-3.5 h-3.5" />
+                        <span className="flex items-center gap-1.5 font-medium">
+                          <MapPin className="w-3.5 h-3.5 text-slate-500" />
                           {s.location}
                         </span>
                       )}
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 ml-4 shrink-0">
-                    <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${statusBadge(s.status)}`}>
+                  <div className="flex items-center gap-3 shrink-0 self-start sm:self-center">
+                    <span className={`px-3 py-1 rounded-full text-[10px] font-black tracking-widest uppercase border ${statusBadge(s.status)}`}>
                       {s.status}
                     </span>
                     {s.status === "SCHEDULED" || s.status === "DRAFT" ? (
-                      <Button size="sm" variant="primary" onClick={() => handleOpen(s._id)}>
+                      <Button 
+                        size="sm" 
+                        variant="primary" 
+                        onClick={() => handleOpen(s._id)}
+                        className="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold px-4 rounded-xl transition-all"
+                      >
                         Open
                       </Button>
                     ) : null}
                     {s.status === "OPEN" ? (
-                      <Button size="sm" variant="danger" onClick={() => handleClose(s._id)}>
+                      <Button 
+                        size="sm" 
+                        variant="danger" 
+                        onClick={() => handleClose(s._id)}
+                        className="bg-rose-600 hover:bg-rose-500 text-white font-bold px-4 rounded-xl transition-all"
+                      >
                         Close
                       </Button>
                     ) : null}
                     {(s.status === "SCHEDULED" || s.status === "DRAFT") ? (
-                      <Button size="sm" variant="secondary" onClick={() => handleCancel(s._id)}>
+                      <Button 
+                        size="sm" 
+                        variant="secondary" 
+                        onClick={() => handleCancel(s._id)}
+                        className="bg-slate-800 hover:bg-slate-700 text-slate-350 font-bold px-3 rounded-xl transition-all"
+                      >
                         Cancel
                       </Button>
                     ) : null}

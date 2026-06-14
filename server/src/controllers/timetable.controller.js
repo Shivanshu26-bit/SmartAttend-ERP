@@ -3,7 +3,26 @@ const ApiResponse = require("../utils/ApiResponse");
 
 const listTimetableEntries = async (req, res, next) => {
   try {
-    const result = await timetableService.listTimetableEntries(req.query);
+    const query = { ...req.query };
+    if (req.user && req.user.role === "STUDENT") {
+      const Student = require("../models/Student.model");
+      const studentProfile = await Student.findOne({ user: req.user._id, isDeleted: false });
+      if (studentProfile) {
+        query.department = studentProfile.department;
+        if (studentProfile.program) {
+          query.program = studentProfile.program;
+        }
+        if (studentProfile.section) {
+          query.section = studentProfile.section;
+        }
+        if (studentProfile.currentSemester) {
+          query.semester = studentProfile.currentSemester;
+        }
+      } else {
+        query.department = "000000000000000000000000";
+      }
+    }
+    const result = await timetableService.listTimetableEntries(query);
     ApiResponse.paginated(
       res,
       result.items,

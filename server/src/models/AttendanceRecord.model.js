@@ -6,6 +6,7 @@ const STATUS = {
   LATE: "LATE",
   EXCUSED: "EXCUSED",
   ON_LEAVE: "ON_LEAVE",
+  ON_DUTY: "ON_DUTY",
 };
 
 const AttendanceRecordSchema = new mongoose.Schema(

@@ -51,6 +51,12 @@ const timetableSchema = new mongoose.Schema(
       required: true,
       index: true
     },
+    program: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Program",
+      required: true,
+      index: true
+    },
     course: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Course",

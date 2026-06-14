@@ -11,16 +11,28 @@ const idParamSchema = Joi.object({
 });
 
 const createODRequestSchema = Joi.object({
-  course: objectId.required(),
+  course: objectId.optional().allow(null, ""),
+  academicEvent: objectId.optional().allow(null, ""),
   startDate: Joi.date().iso().required(),
   endDate: Joi.date().iso().required(),
   reason: Joi.string().trim().min(5).max(1000).required(),
   supportingDocument: Joi.string().trim().allow(""),
+  proofUrl: Joi.string().allow(null, ""),
+  invitationUrl: Joi.string().allow(null, ""),
+  certificateUrl: Joi.string().allow(null, ""),
 }).required();
 
 const actionODRequestSchema = Joi.object({
   status: Joi.string().valid("APPROVED", "REJECTED").required(),
-  comment: Joi.string().trim().allow(""),
+  comment: Joi.string().trim().when("status", {
+    is: "REJECTED",
+    then: Joi.string().required().min(5).messages({
+      "any.required": "A reason is mandatory for rejection.",
+      "string.empty": "A reason is mandatory for rejection.",
+      "string.min": "Rejection reason must be at least 5 characters long."
+    }),
+    otherwise: Joi.string().allow("").optional()
+  }),
 }).required();
 
 const adminOverrideODRequestSchema = Joi.object({

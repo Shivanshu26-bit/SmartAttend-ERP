@@ -30,6 +30,14 @@ const listStudents = async (query) => {
     filter.batchYear = Number(query.batchYear);
   }
 
+  if (query._id) {
+    filter._id = query._id;
+  }
+
+  if (query.user) {
+    filter.user = query.user;
+  }
+
   const options = normalizePaginationOptions(query);
 
   if (query.search) {

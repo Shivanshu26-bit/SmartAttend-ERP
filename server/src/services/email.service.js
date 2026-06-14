@@ -26,19 +26,34 @@ const initializeTransporter = async () => {
       },
     });
   } else {
-    logger.warn("SMTP_HOST not specified. E-mails will be printed to logs.");
-    // Console transporter wrapper
-    transporter = {
-      sendMail: async (mailOptions) => {
-        logger.info(`[Console Email Service]
+    logger.warn("SMTP_HOST not specified. Attempting to create an Ethereal SMTP test account...");
+    try {
+      const testAccount = await nodemailer.createTestAccount();
+      logger.info(`Created Ethereal SMTP test account user: ${testAccount.user}`);
+      transporter = nodemailer.createTransport({
+        host: "smtp.ethereal.email",
+        port: 587,
+        secure: false,
+        auth: {
+          user: testAccount.user,
+          pass: testAccount.pass,
+        },
+      });
+      transporter.isTest = true;
+    } catch (err) {
+      logger.error("Failed to create Ethereal test account. Falling back to console logger:", err);
+      transporter = {
+        sendMail: async (mailOptions) => {
+          logger.info(`[Console Email Service fallback]
 To: ${mailOptions.to}
 From: ${mailOptions.from}
 Subject: ${mailOptions.subject}
 Body (Text): ${mailOptions.text}
 ---------------------------------------------`);
-        return { messageId: "console-log-msg-" + Date.now() };
-      },
-    };
+          return { messageId: "console-log-msg-" + Date.now() };
+        },
+      };
+    }
   }
   return transporter;
 };
@@ -48,13 +63,18 @@ const sendEmail = async (to, subject, text, html) => {
   try {
     const client = await initializeTransporter();
     const info = await client.sendMail({
-      from: smtpFrom,
+      from: smtpFrom || "noreply@smartattend.edu",
       to,
       subject,
       text,
       html,
     });
     logger.info(`Email sent: ${info.messageId} to ${to}`);
+    if (client.isTest) {
+      const previewUrl = nodemailer.getTestMessageUrl(info);
+      logger.info(`[SMTP Ethereal Sandbox Link]: ${previewUrl}`);
+      info.previewUrl = previewUrl;
+    }
     return info;
   } catch (error) {
     logger.error(`Failed to send email to ${to}:`, error);
@@ -76,6 +96,47 @@ const sendPasswordResetEmail = async (email, resetUrl, name = "User") => {
         <a href="${resetUrl}" style="background-color: #06b6d4; color: #0f172a; padding: 12px 24px; border-radius: 6px; font-weight: bold; text-decoration: none; display: inline-block;">Reset Password</a>
       </div>
       <p style="color: #94a3b8; font-size: 13px;">This button is valid for 15 minutes. If you did not make this request, please disregard this email.</p>
+      <hr style="border-color: #334155; margin-top: 30px;" />
+      <p style="text-align: center; font-size: 11px; color: #64748b;">SmartAttend ERP • Academic Portal</p>
+    </div>
+  `;
+  return sendEmail(email, subject, text, html);
+};
+
+const sendEmailVerificationEmail = async (email, verifyUrl, name = "User") => {
+  const subject = "Verify Your Email Address - SmartAttend ERP";
+  const text = `Hello ${name},\n\nPlease verify your email address by clicking the link below:\n${verifyUrl}\n\nThis link is valid for 24 hours.`;
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #1e293b; background-color: #0f172a; color: #f1f5f9; border-radius: 8px;">
+      <h2 style="color: #06b6d4; text-align: center;">SmartAttend ERP</h2>
+      <hr style="border-color: #334155; margin-bottom: 20px;" />
+      <p>Hello <strong>${name}</strong>,</p>
+      <p>Thank you for registering. Please verify your email address by clicking the button below:</p>
+      <div style="text-align: center; margin: 30px 0;">
+        <a href="${verifyUrl}" style="background-color: #06b6d4; color: #0f172a; padding: 12px 24px; border-radius: 6px; font-weight: bold; text-decoration: none; display: inline-block;">Verify Email</a>
+      </div>
+      <p style="color: #94a3b8; font-size: 13px;">This button is valid for 24 hours. If you did not register for this account, you can ignore this email.</p>
+      <hr style="border-color: #334155; margin-top: 30px;" />
+      <p style="text-align: center; font-size: 11px; color: #64748b;">SmartAttend ERP • Academic Portal</p>
+    </div>
+  `;
+  return sendEmail(email, subject, text, html);
+};
+
+const sendInvitationEmail = async (email, inviteUrl, role = "User") => {
+  const subject = "Academic Portal Invitation - SmartAttend ERP";
+  const text = `Hello,\n\nYou have been invited to join SmartAttend ERP as a ${role}. Click the link below to set up your account:\n${inviteUrl}\n\nThis invitation is valid for 24 hours.`;
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #1e293b; background-color: #0f172a; color: #f1f5f9; border-radius: 8px;">
+      <h2 style="color: #06b6d4; text-align: center;">SmartAttend ERP</h2>
+      <hr style="border-color: #334155; margin-bottom: 20px;" />
+      <p>Hello,</p>
+      <p>You have been invited to join the SmartAttend ERP Academic Portal as a <strong>${role}</strong>.</p>
+      <p>Please click the button below to accept your invitation and set up your account credentials:</p>
+      <div style="text-align: center; margin: 30px 0;">
+        <a href="${inviteUrl}" style="background-color: #06b6d4; color: #0f172a; padding: 12px 24px; border-radius: 6px; font-weight: bold; text-decoration: none; display: inline-block;">Accept Invitation</a>
+      </div>
+      <p style="color: #94a3b8; font-size: 13px;">This invitation link will expire in 24 hours.</p>
       <hr style="border-color: #334155; margin-top: 30px;" />
       <p style="text-align: center; font-size: 11px; color: #64748b;">SmartAttend ERP • Academic Portal</p>
     </div>
@@ -143,6 +204,8 @@ const sendSessionCreatedEmail = async (email, courseName, sessionDetails, name =
 module.exports = {
   sendEmail,
   sendPasswordResetEmail,
+  sendEmailVerificationEmail,
+  sendInvitationEmail,
   sendLowAttendanceWarningEmail,
   sendSessionCreatedEmail,
 };

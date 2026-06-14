@@ -38,6 +38,12 @@ const studentSchema = new mongoose.Schema(
       uppercase: true,
       maxlength: 60
     },
+    school: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "School",
+      required: true,
+      index: true
+    },
     department: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Department",
@@ -45,13 +51,15 @@ const studentSchema = new mongoose.Schema(
       index: true
     },
     program: {
-      name: { type: String, required: true, trim: true, maxlength: 160 },
-      code: { type: String, required: true, trim: true, uppercase: true, maxlength: 30 },
-      level: {
-        type: String,
-        enum: Object.values(PROGRAM_LEVELS),
-        default: PROGRAM_LEVELS.UG
-      }
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Program",
+      required: true,
+      index: true
+    },
+    mentor: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Faculty",
+      index: true
     },
     batchYear: {
       type: Number,
@@ -159,8 +167,8 @@ studentSchema.index(
   }
 );
 studentSchema.index({ department: 1, batchYear: 1, currentSemester: 1, section: 1, status: 1 });
-studentSchema.index({ "program.code": 1, batchYear: 1, status: 1 });
-studentSchema.index({ rollNumber: "text", registrationNumber: "text", "program.name": "text" });
+studentSchema.index({ program: 1, batchYear: 1, status: 1 });
+studentSchema.index({ rollNumber: "text", registrationNumber: "text" });
 studentSchema.index({ deletedAt: 1 }, { sparse: true });
 
 studentSchema.query.notDeleted = function notDeleted() {

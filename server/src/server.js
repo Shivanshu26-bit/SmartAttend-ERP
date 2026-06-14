@@ -8,7 +8,11 @@ let server;
 let shuttingDown = false;
 
 const startServer = async () => {
-  await connectDatabase();
+  try {
+    await connectDatabase();
+  } catch (error) {
+    logger.warn("Database connection failed. Starting API server in Failsafe Demo Mode!");
+  }
 
   // Initialize auto-close job
   const { startAttendanceAutoCloseJob } = require("./jobs/attendanceAutoClose.job");

@@ -37,7 +37,7 @@ const createFaceProfileSchema = Joi.object({
     .required(),
   ownerId: objectId.required(),
   descriptor: descriptorSchema,
-  images: Joi.array().items(Joi.string().uri().trim().max(2048)).allow(null),
+  images: Joi.array().items(Joi.string().trim().max(10 * 1024 * 1024)).allow(null),
   active: Joi.boolean().default(true),
   metadata: Joi.object()
     .pattern(Joi.string().trim().min(1), Joi.any())
@@ -48,7 +48,7 @@ const createFaceEnrollmentSchema = Joi.object({
   studentId: objectId.required(),
   profileId: objectId.allow(null),
   descriptor: descriptorSchema.allow(null),
-  images: Joi.array().items(Joi.string().uri().trim().max(2048)).allow(null),
+  images: Joi.array().items(Joi.string().trim().max(10 * 1024 * 1024)).allow(null),
   autoEnroll: Joi.boolean().default(true),
   metadata: Joi.object()
     .pattern(Joi.string().trim().min(1), Joi.any())
@@ -58,8 +58,9 @@ const createFaceEnrollmentSchema = Joi.object({
   .required();
 
 const matchFaceSchema = Joi.object({
-  descriptor: descriptorSchema,
+  descriptor: descriptorSchema.optional(),
   studentId: objectId.allow(null),
+  imageBase64: Joi.string().trim().allow(null, ""),
 }).required();
 
 const validateAttendanceSchema = Joi.object({

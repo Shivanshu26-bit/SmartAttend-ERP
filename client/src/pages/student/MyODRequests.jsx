@@ -118,7 +118,7 @@ const MyODRequests = () => {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-slate-900/80 text-slate-300 border-b border-slate-800 text-xs font-semibold uppercase tracking-wider">
-                <th className="px-6 py-4">Course</th>
+                <th className="px-6 py-4">Event / Course</th>
                 <th className="px-6 py-4">Duration</th>
                 <th className="px-6 py-4">Reason</th>
                 <th className="px-6 py-4">Status</th>
@@ -129,8 +129,17 @@ const MyODRequests = () => {
               {requests.map((req) => (
                 <tr key={req._id} className="hover:bg-slate-900/40 transition-colors">
                   <td className="px-6 py-4">
-                    <div className="font-semibold text-slate-100">{req.course?.name || "N/A"}</div>
-                    <div className="text-xs text-slate-500 mt-0.5">{req.course?.code || "N/A"}</div>
+                    {req.academicEvent ? (
+                      <>
+                        <div className="font-semibold text-slate-100">{req.academicEvent.title}</div>
+                        <div className="text-xs text-slate-500 mt-0.5">Event ({req.academicEvent.type})</div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="font-semibold text-slate-100">{req.course?.name || "General"}</div>
+                        <div className="text-xs text-slate-500 mt-0.5">{req.course?.code || "Academic Leave"}</div>
+                      </>
+                    )}
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-1.5 text-slate-200">
@@ -179,9 +188,13 @@ const MyODRequests = () => {
 
               <div className="space-y-6">
                 <div>
-                  <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Course</h4>
+                  <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Event / Course</h4>
                   <p className="text-slate-200 font-medium">
-                    {selectedRequest.course?.name} ({selectedRequest.course?.code})
+                    {selectedRequest.academicEvent ? (
+                      `[Event] ${selectedRequest.academicEvent.title} (${selectedRequest.academicEvent.type})`
+                    ) : (
+                      selectedRequest.course ? `${selectedRequest.course.name} (${selectedRequest.course.code})` : "General Academic Leave"
+                    )}
                   </p>
                 </div>
 

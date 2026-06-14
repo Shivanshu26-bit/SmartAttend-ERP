@@ -144,6 +144,20 @@ const emitSessionCancelled = (session) => {
   }
 };
 
+const emitAttendanceFailed = (record) => {
+  try {
+    const serverIo = getIO();
+    const sessionId = record.attendanceSession;
+    if (sessionId) {
+      serverIo.to(`session:${sessionId}`).emit("attendance:failed", record);
+    }
+    serverIo.emit("attendance:failed", record);
+    logger.info(`[Socket] Broadcasted attendance:failed for session ${sessionId}`);
+  } catch (error) {
+    logger.error("Failed to emit attendance:failed event:", error);
+  }
+};
+
 module.exports = {
   initSocket,
   getIO,
@@ -151,4 +165,5 @@ module.exports = {
   emitSessionOpened,
   emitSessionClosed,
   emitSessionCancelled,
+  emitAttendanceFailed,
 };

@@ -3,6 +3,7 @@ import apiClient from "./client";
 // Auth endpoints
 export const auth = {
   login: (credentials) => apiClient.post("/auth/login", credentials),
+  loginWithGoogle: (idToken) => apiClient.post("/auth/google", { idToken }),
   logout: (data) => apiClient.post("/auth/logout", data),
   refreshToken: (refreshToken) =>
     apiClient.post("/auth/refresh-token", { refreshToken }),
@@ -11,6 +12,10 @@ export const auth = {
     apiClient.post("/auth/password-reset/request", { email }),
   confirmPasswordReset: (token, password) =>
     apiClient.post("/auth/password-reset/confirm", { token, password }),
+  requestEmailVerification: (email) =>
+    apiClient.post("/auth/verify-email/request", { email }),
+  confirmEmailVerification: (token) =>
+    apiClient.post("/auth/verify-email/confirm", { token }),
 };
 
 // Student endpoints
@@ -141,6 +146,7 @@ export const analytics = {
   getReports: () => apiClient.get("/analytics/reports"),
   getAlerts: (params) => apiClient.get("/analytics/alerts", { params }),
   triggerWarnings: (data) => apiClient.post("/analytics/trigger-warnings", data),
+  getProxySummary: () => apiClient.get("/analytics/proxy-summary"),
 };
 
 // OD Leave endpoints

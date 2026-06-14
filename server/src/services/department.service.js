@@ -22,6 +22,10 @@ const listDepartments = async (query) => {
     filter.school = query.school;
   }
 
+  if (query._id) {
+    filter._id = query._id;
+  }
+
   const options = normalizePaginationOptions(query);
 
   if (query.search) {

@@ -45,7 +45,19 @@ const ProtectedRoute = ({ children, requiredRole = null }) => {
   }
 
   if (requiredRole && user.role !== requiredRole) {
-    return <Navigate to="/unauthorized" replace />;
+    if (user.role === "ADMIN") {
+      return <Navigate to="/admin/dashboard" replace />;
+    }
+    if (user.role === "FACULTY") {
+      return <Navigate to="/faculty/dashboard" replace />;
+    }
+    if (user.role === "PARENT") {
+      return <Navigate to="/parent/dashboard" replace />;
+    }
+    if (user.role === "PLACEMENT_OFFICER") {
+      return <Navigate to="/placement/console" replace />;
+    }
+    return <Navigate to="/student/dashboard" replace />;
   }
 
   return children;

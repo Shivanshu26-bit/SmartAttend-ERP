@@ -4,7 +4,17 @@ const { logEvent } = require("../services/audit.service");
 
 const listAttendanceRecords = async (req, res, next) => {
   try {
-    const result = await attendanceService.listAttendanceRecords(req.query);
+    const query = { ...req.query };
+    if (req.user && req.user.role === "STUDENT") {
+      const Student = require("../models/Student.model");
+      const studentProfile = await Student.findOne({ user: req.user._id, isDeleted: false });
+      if (studentProfile) {
+        query.student = studentProfile._id.toString();
+      } else {
+        query.student = "000000000000000000000000";
+      }
+    }
+    const result = await attendanceService.listAttendanceRecords(query);
     ApiResponse.paginated(
       res,
       result.items,
@@ -44,6 +54,14 @@ const getAttendanceRecordById = async (req, res, next) => {
     const record = await attendanceService.getAttendanceRecordById(
       req.params.id,
     );
+    if (req.user && req.user.role === "STUDENT") {
+      const Student = require("../models/Student.model");
+      const studentProfile = await Student.findOne({ user: req.user._id, isDeleted: false });
+      if (studentProfile && record.student.toString() !== studentProfile._id.toString()) {
+        const ApiError = require("../utils/ApiError");
+        throw ApiError.forbidden("You do not have access to this attendance record");
+      }
+    }
     ApiResponse.ok(res, record, "Attendance record loaded successfully");
   } catch (error) {
     next(error);

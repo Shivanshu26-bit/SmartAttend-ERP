@@ -45,11 +45,7 @@ const attendanceRecordSchema = Joi.object({
   student: objectId.required(),
   status: Joi.string()
     .valid(...Object.values(AttendanceRecord.statuses))
-    .when("verification", {
-      is: Joi.exist(),
-      then: Joi.forbidden(),
-      otherwise: Joi.required(),
-    }),
+    .optional(),
   reason: Joi.string().trim().max(400).allow(null, ""),
   recordedAt: Joi.date().iso().allow(null),
   metadata: Joi.object()

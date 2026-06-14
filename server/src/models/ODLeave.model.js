@@ -11,8 +11,34 @@ const ODLeaveSchema = new mongoose.Schema(
     course: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Course",
-      required: true,
+      required: false,
       index: true,
+    },
+    academicEvent: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "AcademicEvent",
+      default: null,
+      index: true,
+    },
+    studentName: {
+      type: String,
+      default: "",
+    },
+    rollNumber: {
+      type: String,
+      default: "",
+    },
+    departmentName: {
+      type: String,
+      default: "",
+    },
+    semester: {
+      type: String,
+      default: "",
+    },
+    section: {
+      type: String,
+      default: "",
     },
     startDate: {
       type: Date,
@@ -46,6 +72,34 @@ const ODLeaveSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    proofUrl: {
+      type: String,
+      default: "",
+    },
+    invitationUrl: {
+      type: String,
+      default: "",
+    },
+    certificateUrl: {
+      type: String,
+      default: "",
+    },
+    rejectionReason: {
+      type: String,
+      default: "",
+    },
+    affectedLectures: [
+      {
+        course: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "Course"
+        },
+        startTime: String,
+        endTime: String,
+        dayOfWeek: String,
+        room: String
+      }
+    ],
     comments: [
       {
         user: {

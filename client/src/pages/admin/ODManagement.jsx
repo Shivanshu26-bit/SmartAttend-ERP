@@ -109,9 +109,9 @@ const ODManagement = () => {
     <div className="relative">
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-slate-100 flex items-center gap-2">
-          <ShieldAlert className="w-8 h-8 text-cyan-400" /> OD Leave Management
+          <ShieldAlert className="w-8 h-8 text-cyan-400" /> Academic Event &amp; Leave Requests
         </h1>
-        <p className="text-slate-400 mt-1">Administrative panel to monitor and override Student OD Leave decisions</p>
+        <p className="text-slate-400 mt-1">Administrative panel to monitor and override Student Event Duty &amp; Leave decisions</p>
       </div>
 
       {/* Filters & Search Controls */}
@@ -191,8 +191,17 @@ const ODManagement = () => {
                     </div>
                   </td>
                   <td className="px-6 py-4">
-                    <div className="font-semibold text-slate-100">{req.course?.name || "N/A"}</div>
-                    <div className="text-xs text-slate-500 mt-0.5">{req.course?.code || "N/A"}</div>
+                    {req.academicEvent ? (
+                      <>
+                        <div className="font-semibold text-slate-100">{req.academicEvent.title}</div>
+                        <div className="text-xs text-slate-500 mt-0.5">Event ({req.academicEvent.type})</div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="font-semibold text-slate-100">{req.course?.name || "General"}</div>
+                        <div className="text-xs text-slate-500 mt-0.5">{req.course?.code || "Academic Leave"}</div>
+                      </>
+                    )}
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-1.5 text-slate-200">
@@ -242,26 +251,24 @@ const ODManagement = () => {
 
               <div className="space-y-6">
                 <div className="bg-slate-950/40 border border-slate-800 p-4 rounded-lg">
-                  <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Student Profile</h4>
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-cyan-600/20 text-cyan-400 font-bold flex items-center justify-center">
-                      {selectedRequest.student?.user?.firstName?.charAt(0)}
-                    </div>
-                    <div>
-                      <p className="font-semibold text-slate-100">
-                        {selectedRequest.student?.user?.firstName} {selectedRequest.student?.user?.lastName || ""}
-                      </p>
-                      <p className="text-xs text-slate-500">
-                        Roll: {selectedRequest.student?.rollNumber}
-                      </p>
-                    </div>
+                  <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Student Profile Details</h4>
+                  <div className="space-y-1.5 text-xs text-slate-300">
+                    <div><strong>Name:</strong> {selectedRequest.studentName || `${selectedRequest.student?.user?.firstName || ""} ${selectedRequest.student?.user?.lastName || ""}`}</div>
+                    <div><strong>Roll No:</strong> {selectedRequest.rollNumber || selectedRequest.student?.rollNumber || "N/A"}</div>
+                    <div><strong>Department:</strong> {selectedRequest.departmentName || selectedRequest.student?.department?.name || "N/A"}</div>
+                    <div><strong>Semester:</strong> Semester {selectedRequest.semester || selectedRequest.student?.currentSemester || "N/A"}</div>
+                    <div><strong>Section:</strong> Section {selectedRequest.section || selectedRequest.student?.section || "N/A"}</div>
                   </div>
                 </div>
 
                 <div>
-                  <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Course</h4>
+                  <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Event / Course</h4>
                   <p className="text-slate-200 font-medium">
-                    {selectedRequest.course?.name} ({selectedRequest.course?.code})
+                    {selectedRequest.academicEvent ? (
+                      `[Event] ${selectedRequest.academicEvent.title} (${selectedRequest.academicEvent.type})`
+                    ) : (
+                      selectedRequest.course ? `${selectedRequest.course.name} (${selectedRequest.course.code})` : "General Academic Leave"
+                    )}
                   </p>
                 </div>
 

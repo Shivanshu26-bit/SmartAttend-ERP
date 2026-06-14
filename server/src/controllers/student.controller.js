@@ -3,7 +3,11 @@ const ApiResponse = require("../utils/ApiResponse");
 
 const listStudents = async (req, res, next) => {
   try {
-    const result = await studentService.listStudents(req.query);
+    const query = { ...req.query };
+    if (req.user && req.user.role === "STUDENT") {
+      query.user = req.user._id;
+    }
+    const result = await studentService.listStudents(query);
     ApiResponse.paginated(
       res,
       result.items,
@@ -27,6 +31,12 @@ const createStudent = async (req, res, next) => {
 const getStudentById = async (req, res, next) => {
   try {
     const student = await studentService.getStudentById(req.params.id);
+    if (req.user && req.user.role === "STUDENT") {
+      if (student.user.toString() !== req.user._id.toString()) {
+        const ApiError = require("../utils/ApiError");
+        throw ApiError.forbidden("You do not have access to view this student profile");
+      }
+    }
     ApiResponse.ok(res, student, "Student loaded successfully");
   } catch (error) {
     next(error);

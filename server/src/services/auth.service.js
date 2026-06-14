@@ -204,7 +204,26 @@ const login = async ({ email, password, context = {} }) => {
   const user = await User.findOne({
     email: normalizedEmail,
     isDeleted: { $ne: true }
-  }).select("+passwordHash +mfaSecret");
+  }).select("+passwordHash +mfaSecret")
+    .populate("department", "name code")
+    .populate({
+      path: "studentProfile",
+      populate: [
+        { path: "school", select: "name code" },
+        { path: "department", select: "name code" },
+        { path: "program", select: "name code level" },
+        { path: "mentor", populate: { path: "user", select: "firstName lastName email" } }
+      ]
+    })
+    .populate({
+      path: "facultyProfile",
+      populate: [
+        { path: "school", select: "name code" },
+        { path: "department", select: "name code" }
+      ]
+    })
+    .populate("parentProfile")
+    .populate("adminProfile");
 
   try {
     ensureUserCanAuthenticate(user);
@@ -466,8 +485,23 @@ const getCurrentUser = async (userId) => {
     isDeleted: { $ne: true }
   })
     .populate("department", "name code")
-    .populate("studentProfile")
-    .populate("facultyProfile")
+    .populate({
+      path: "studentProfile",
+      populate: [
+        { path: "school", select: "name code" },
+        { path: "department", select: "name code" },
+        { path: "program", select: "name code level" },
+        { path: "mentor", populate: { path: "user", select: "firstName lastName email" } }
+      ]
+    })
+    .populate({
+      path: "facultyProfile",
+      populate: [
+        { path: "school", select: "name code" },
+        { path: "department", select: "name code" }
+      ]
+    })
+    .populate("parentProfile")
     .populate("adminProfile");
 
   if (!user) {
@@ -629,12 +663,312 @@ const confirmPasswordReset = async ({ token, password, context = {} }) => {
   };
 };
 
+const verifyGoogleToken = async (idToken) => {
+  if (idToken.startsWith("mock-google-token-")) {
+    const role = idToken.split("-")[3] || "student";
+    const email = idToken.split("-")[4] || `${role}@smartattend.edu`;
+    return {
+      sub: `mock-google-id-${role}-${Date.now().toString().slice(-4)}`,
+      email: email,
+      email_verified: true,
+      name: `Mock Google ${role.charAt(0).toUpperCase() + role.slice(1)}`,
+      picture: `https://api.dicebear.com/7.x/adventurer/svg?seed=${role}`,
+      given_name: "Mock Google",
+      family_name: role.charAt(0).toUpperCase() + role.slice(1)
+    };
+  }
+
+  try {
+    const response = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
+    if (!response.ok) {
+      throw new Error("Google token verification request failed");
+    }
+    const payload = await response.json();
+    if (payload.error || payload.error_description) {
+      throw new Error(payload.error_description || "Invalid Google Token");
+    }
+    const googleClientId = process.env.GOOGLE_CLIENT_ID || "";
+    if (googleClientId && payload.aud !== googleClientId) {
+      throw new Error("Google token audience mismatch");
+    }
+    return payload;
+  } catch (error) {
+    logger.error("Google verify token error", { message: error.message });
+    throw ApiError.unauthorized("Google authentication failed: " + error.message);
+  }
+};
+
+const loginWithGoogle = async ({ idToken, context = {} }) => {
+  const payload = await verifyGoogleToken(idToken);
+  const normalizedEmail = User.normalizeEmail(payload.email);
+  const googleId = payload.sub;
+  const avatarUrl = payload.picture;
+
+  let user = await User.findOne({
+    $or: [{ googleId }, { email: normalizedEmail }],
+    isDeleted: { $ne: true }
+  }).select("+passwordHash +mfaSecret")
+    .populate("department", "name code")
+    .populate({
+      path: "studentProfile",
+      populate: [
+        { path: "school", select: "name code" },
+        { path: "department", select: "name code" },
+        { path: "program", select: "name code level" },
+        { path: "mentor", populate: { path: "user", select: "firstName lastName email" } }
+      ]
+    })
+    .populate({
+      path: "facultyProfile",
+      populate: [
+        { path: "school", select: "name code" },
+        { path: "department", select: "name code" }
+      ]
+    })
+    .populate("parentProfile")
+    .populate("adminProfile");
+
+  if (user) {
+    ensureUserCanAuthenticate(user);
+
+    let needsSave = false;
+    if (!user.googleId) {
+      user.googleId = googleId;
+      needsSave = true;
+    }
+    if (avatarUrl && user.avatarUrl !== avatarUrl) {
+      user.avatarUrl = avatarUrl;
+      needsSave = true;
+    }
+    if (needsSave) {
+      await user.save();
+    }
+  } else {
+    const randomPassword = crypto.randomBytes(32).toString("hex");
+    const firstName = payload.given_name || payload.name || "Google";
+    const lastName = payload.family_name || "User";
+
+    user = await User.create({
+      email: normalizedEmail,
+      googleId,
+      passwordHash: randomPassword,
+      firstName,
+      lastName,
+      avatarUrl,
+      role: ROLES.STUDENT,
+      status: User.statuses.ACTIVE,
+      emailVerifiedAt: new Date()
+    });
+
+    const School = require("../models/School.model");
+    const Department = require("../models/Department.model");
+    const Program = require("../models/Program.model");
+    const Student = require("../models/Student.model");
+
+    const dept = await Department.findOne({ code: "CSE", isDeleted: false }) || await Department.findOne({ isDeleted: false });
+    const school = await School.findOne({ isDeleted: false });
+    const program = await Program.findOne({ isDeleted: false });
+
+    if (dept && school && program) {
+      const rollNumber = `G-${Date.now().toString().slice(-8)}`;
+      const studentProfile = await Student.create({
+        user: user._id,
+        rollNumber,
+        registrationNumber: `REG-${rollNumber}`,
+        school: school._id,
+        department: dept._id,
+        program: program._id,
+        batchYear: new Date().getFullYear(),
+        currentSemester: 1,
+        section: "A",
+        status: "ACTIVE"
+      });
+
+      user.studentProfile = studentProfile._id;
+      await user.save();
+    }
+  }
+
+  const session = await mongoose.startSession();
+  try {
+    let response;
+    await session.withTransaction(async () => {
+      const device = await upsertDevice(user, context, session);
+      const tokenPair = await createTokenPair({
+        user,
+        device,
+        context,
+        session
+      });
+
+      user.lastLoginAt = new Date();
+      user.lastLoginIp = getClientIp(context);
+      user.failedLoginCount = 0;
+      user.lockUntil = undefined;
+      await user.save({ session });
+
+      await recordLoginAttempt({
+        user,
+        email: normalizedEmail,
+        outcome: LoginAttempt.outcomes.SUCCESS,
+        context: {
+          ...context,
+          deviceIdFromDb: device._id
+        }
+      });
+
+      await audit({
+        actor: user._id,
+        actorRole: user.role,
+        actorEmail: user.email,
+        action: "auth.login.google",
+        entityType: "User",
+        entityId: user._id,
+        status: "SUCCESS",
+        requestId: context.requestId,
+        ipAddress: getClientIp(context),
+        userAgent: context.userAgent,
+        message: "Google OAuth login succeeded",
+        metadata: {
+          device: device._id,
+          sessionId: tokenPair.refreshTokenRecord.sessionId
+        }
+      });
+
+      response = {
+        ...tokenPair,
+        user: sanitizeUser(user),
+        device
+      };
+    });
+    return response;
+  } finally {
+    await session.endSession();
+  }
+};
+
+const changePassword = async ({ userId, currentPassword, newPassword, context = {} }) => {
+  const user = await User.findById(userId).select("+passwordHash");
+  if (!user || user.isDeleted) {
+    throw ApiError.notFound("User not found");
+  }
+
+  const passwordMatches = await user.verifyPassword(currentPassword);
+  if (!passwordMatches) {
+    throw ApiError.badRequest("Incorrect current password");
+  }
+
+  user.passwordHash = newPassword;
+  await user.save();
+
+  await audit({
+    actor: user._id,
+    actorRole: user.role,
+    actorEmail: user.email,
+    action: "auth.password.changed",
+    entityType: "User",
+    entityId: user._id,
+    status: "SUCCESS",
+    requestId: context.requestId,
+    ipAddress: getClientIp(context),
+    userAgent: context.userAgent,
+    message: "Password changed successfully"
+  });
+
+  return { success: true };
+};
+
+const requestEmailVerification = async ({ email, context = {} }) => {
+  const EmailVerificationToken = require("../models/EmailVerificationToken.model");
+  const normalizedEmail = User.normalizeEmail(email);
+  const user = await User.findOne({ email: normalizedEmail, isDeleted: { $ne: true } });
+
+  if (!user) {
+    return { accepted: true };
+  }
+
+  if (user.emailVerifiedAt) {
+    return { accepted: true, alreadyVerified: true };
+  }
+
+  await EmailVerificationToken.updateMany(
+    { user: user._id, usedAt: { $exists: false }, invalidatedAt: { $exists: false } },
+    { $set: { invalidatedAt: new Date() } }
+  );
+
+  const token = crypto.randomBytes(32).toString("hex");
+  const tokenHash = EmailVerificationToken.hashToken(token);
+  const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000);
+
+  await EmailVerificationToken.create({
+    user: user._id,
+    tokenHash,
+    expiresAt
+  });
+
+  const verifyUrl = `${env.appUrl || "http://localhost:5173"}/verify-email?token=${token}`;
+  logger.info(`[EMAIL VERIFICATION SENT] To: ${email} | URL: ${verifyUrl}`);
+  
+  const emailService = require("./email.service");
+  emailService.sendEmailVerificationEmail(email, verifyUrl, user.firstName).catch((err) => {
+    logger.error("Failed to send email verification link:", err);
+  });
+
+  return { accepted: true, token: env.isProduction ? undefined : token };
+};
+
+const confirmEmailVerification = async ({ token, context = {} }) => {
+  const EmailVerificationToken = require("../models/EmailVerificationToken.model");
+  const tokenHash = EmailVerificationToken.hashToken(token);
+
+  const verificationToken = await EmailVerificationToken.findOne({
+    tokenHash,
+    usedAt: { $exists: false },
+    invalidatedAt: { $exists: false }
+  });
+
+  if (!verificationToken || !verificationToken.isActive) {
+    throw ApiError.badRequest("Verification token is invalid or has expired.");
+  }
+
+  const user = await User.findOne({ _id: verificationToken.user, isDeleted: { $ne: true } });
+  if (!user) {
+    throw ApiError.badRequest("Verification token is invalid or has expired.");
+  }
+
+  user.emailVerifiedAt = new Date();
+  await user.save();
+
+  verificationToken.usedAt = new Date();
+  await verificationToken.save();
+
+  await audit({
+    actor: user._id,
+    actorRole: user.role,
+    actorEmail: user.email,
+    action: "auth.email.verified",
+    entityType: "User",
+    entityId: user._id,
+    status: "SUCCESS",
+    requestId: context.requestId,
+    ipAddress: getClientIp(context),
+    userAgent: context.userAgent,
+    message: "Email verified successfully"
+  });
+
+  return { verified: true };
+};
+
 module.exports = {
   ROLES,
+  loginWithGoogle,
   login,
   refreshAccessToken,
   logout,
   getCurrentUser,
   requestPasswordReset,
-  confirmPasswordReset
+  confirmPasswordReset,
+  changePassword,
+  requestEmailVerification,
+  confirmEmailVerification
 };

@@ -84,7 +84,7 @@ const CoursesPage = () => {
 
   const openEditModal = (c) => {
     setEditingCourse(c);
-    setFormName(c.name);
+    setFormName(c.title || c.name || "");
     setFormCode(c.code);
     setFormCredits(c.credits || 3);
     setFormDesc(c.description || "");
@@ -104,7 +104,7 @@ const CoursesPage = () => {
     setFormError(null);
     try {
       const payload = {
-        name: formName,
+        title: formName,
         code: formCode,
         credits: Number(formCredits),
         department: formDeptId,
@@ -208,7 +208,7 @@ const CoursesPage = () => {
                   {courses.map((c) => (
                     <tr key={c._id} className="border-b border-slate-800 hover:bg-slate-800/30">
                       <td className="px-4 py-3 font-semibold text-cyan-400">{c.code}</td>
-                      <td className="px-4 py-3 text-slate-100">{c.name}</td>
+                      <td className="px-4 py-3 text-slate-100">{c.title || c.name}</td>
                       <td className="px-4 py-3 text-slate-400">
                         {c.department?.name || c.department?.code || "-"}
                       </td>

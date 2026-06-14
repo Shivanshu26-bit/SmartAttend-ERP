@@ -14,11 +14,11 @@ const Button = ({
 
   const variants = {
     primary:
-      "bg-cyan-600 hover:bg-cyan-700 text-white shadow-lg hover:shadow-xl disabled:bg-slate-700",
+      "bg-primary-600 hover:bg-primary-700 text-white shadow-lg hover:shadow-xl disabled:bg-slate-700",
     secondary:
       "bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 hover:border-slate-600",
     danger: "bg-red-600 hover:bg-red-700 text-white disabled:bg-slate-700",
-    ghost: "text-cyan-400 hover:text-cyan-300 hover:bg-slate-800/50",
+    ghost: "text-primary-400 hover:text-primary-300 hover:bg-slate-800/50",
   };
 
   const sizes = {

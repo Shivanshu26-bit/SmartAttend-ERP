@@ -5,7 +5,8 @@ const {
   getAdminDashboardStats,
   getAttendanceReports,
   getLowAttendanceAlerts,
-  triggerLowAttendanceWarnings
+  triggerLowAttendanceWarnings,
+  getProxySummary
 } = require("../controllers/analytics.controller");
 
 const router = express.Router();
@@ -16,6 +17,7 @@ router.use(requireAdmin);
 router.get("/dashboard-stats", getAdminDashboardStats);
 router.get("/reports", getAttendanceReports);
 router.get("/alerts", getLowAttendanceAlerts);
+router.get("/proxy-summary", getProxySummary);
 router.post("/trigger-warnings", triggerLowAttendanceWarnings);
 
 module.exports = router;

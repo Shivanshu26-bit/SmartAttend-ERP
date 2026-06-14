@@ -38,7 +38,7 @@ const geofenceSchema = new mongoose.Schema(
       type: Number,
       required: true,
       min: 1,
-      max: 10000,
+      max: 40000000,
     },
     campus: {
       type: String,

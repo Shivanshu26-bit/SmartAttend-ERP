@@ -6,52 +6,78 @@ const ApiError = require("../utils/ApiError");
 const logger = require("../utils/logger");
 
 const submitODRequest = async (studentId, payload) => {
-  const { course, startDate, endDate, reason, supportingDocument } = payload;
+  const { course, academicEvent, startDate, endDate, reason, proofUrl, invitationUrl, certificateUrl } = payload;
   
   if (new Date(startDate) > new Date(endDate)) {
     throw ApiError.badRequest("Start date cannot be after end date.");
   }
 
-  // Validate base64 supporting document
-  if (supportingDocument) {
-    const matches = supportingDocument.match(/^data:([^;]+);base64,(.+)$/);
-    if (!matches) {
-      throw ApiError.badRequest("Invalid supporting document format. Must be a valid base64 data URI.");
-    }
-
-    const mimeType = matches[1];
-    const base64Data = matches[2];
-    const buffer = Buffer.from(base64Data, "base64");
-
-    // Enforce 5MB limit
-    if (buffer.length > 5 * 1024 * 1024) {
-      throw ApiError.badRequest("Supporting document file size exceeds the 5MB limit.");
-    }
-
-    // Enforce MIME types
-    const allowedMimeTypes = ["application/pdf", "image/png", "image/jpeg", "image/jpg"];
-    if (!allowedMimeTypes.includes(mimeType)) {
-      throw ApiError.badRequest(`Unsupported supporting document type: ${mimeType}. Allowed types: PDF, PNG, JPG`);
-    }
-
-    // Validate magic numbers/signatures
-    const { validateFileSignature } = require("../controllers/upload.controller");
-    if (!validateFileSignature(buffer, mimeType)) {
-      throw ApiError.badRequest("File content validation failed. The document signature does not match its type.");
-    }
+  const Student = require("../models/Student.model");
+  const studentProfile = await Student.findById(studentId)
+    .populate("user")
+    .populate("department");
+  if (!studentProfile) {
+    throw ApiError.badRequest("Student profile not found.");
   }
+
+  // Detect timetable clashes and affected lectures
+  const getDaysOfWeekInRange = (start, end) => {
+    const days = [];
+    const curr = new Date(start);
+    const stop = new Date(end);
+    let count = 0;
+    while (curr <= stop && count < 14) {
+      const dayNames = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+      const name = dayNames[curr.getDay()];
+      if (!days.includes(name)) {
+        days.push(name);
+      }
+      curr.setDate(curr.getDate() + 1);
+      count++;
+    }
+    return days;
+  };
+
+  const daysOfWeek = getDaysOfWeekInRange(startDate, endDate);
+  const Timetable = require("../models/Timetable.model");
+  const timetableEntries = await Timetable.find({
+    department: studentProfile.department,
+    program: studentProfile.program,
+    section: studentProfile.section,
+    semester: studentProfile.currentSemester,
+    dayOfWeek: { $in: daysOfWeek },
+    status: "ACTIVE",
+    isDeleted: false,
+  }).populate("course");
+
+  const affectedLectures = timetableEntries.map(entry => ({
+    course: entry.course?._id || entry.course,
+    startTime: entry.startTime,
+    endTime: entry.endTime,
+    dayOfWeek: entry.dayOfWeek,
+    room: entry.room,
+  }));
 
   const odLeave = await ODLeaveRepository.create({
     student: studentId,
-    course,
+    course: course || null,
+    academicEvent: academicEvent || null,
+    studentName: studentProfile.user ? (studentProfile.user.firstName + " " + studentProfile.user.lastName) : "",
+    rollNumber: studentProfile.rollNumber || "",
+    departmentName: studentProfile.department ? studentProfile.department.name : "",
+    semester: String(studentProfile.currentSemester || ""),
+    section: studentProfile.section || "",
     startDate: new Date(startDate),
     endDate: new Date(endDate),
     reason,
-    supportingDocument: supportingDocument || "",
+    proofUrl: proofUrl || "",
+    invitationUrl: invitationUrl || "",
+    certificateUrl: certificateUrl || "",
+    affectedLectures,
     status: "PENDING",
   });
 
-  logger.info(`OD Request submitted by student ${studentId} for course ${course}`);
+  logger.info(`Academic Event & Leave Request submitted by student ${studentId} with ${affectedLectures.length} clash(es) detected.`);
   return odLeave;
 };
 
@@ -65,9 +91,16 @@ const actionODRequest = async (id, status, actionedByUserId, coordinatorComment)
     throw ApiError.badRequest("This request has already been actioned.");
   }
 
+  if (status === "REJECTED" && (!coordinatorComment || coordinatorComment.trim() === "None" || coordinatorComment.trim() === "")) {
+    throw ApiError.badRequest("A rejection reason/comment is mandatory when rejecting a leave request.");
+  }
+
   odLeave.status = status;
   odLeave.approvedBy = actionedByUserId;
   odLeave.actionedAt = new Date();
+  if (status === "REJECTED") {
+    odLeave.rejectionReason = coordinatorComment;
+  }
   odLeave.comments.push({
     user: actionedByUserId,
     comment: `${status} by coordinator. Notes: ${coordinatorComment || "None"}`,
@@ -168,7 +201,7 @@ const applyODToAttendanceRecords = async (odLeave, actionedByUserId) => {
         },
         {
           $set: {
-            status: "ON_LEAVE",
+            status: "ON_DUTY",
             recordedBy: actionedByUserId,
             reason: `Approved OD Leave request: ${odLeave.reason}`,
           },
@@ -181,7 +214,7 @@ const applyODToAttendanceRecords = async (odLeave, actionedByUserId) => {
   }
 };
 
-// Helper: revert matching ON_LEAVE records back to ABSENT
+// Helper: revert matching ON_DUTY records back to ABSENT
 const revertODFromAttendanceRecords = async (odLeave) => {
   try {
     const sessions = await AttendanceSession.find({
@@ -198,7 +231,7 @@ const revertODFromAttendanceRecords = async (odLeave) => {
       {
         attendanceSession: { $in: sessionIds },
         student: odLeave.student,
-        status: "ON_LEAVE",
+        status: "ON_DUTY",
       },
       {
         $set: {
@@ -242,6 +275,7 @@ const listODRequests = async (filter = {}, query = {}) => {
     populate: [
       { path: "student", populate: { path: "user" } },
       { path: "course" },
+      { path: "academicEvent" },
       { path: "approvedBy" },
       { path: "comments.user" }
     ],
@@ -255,6 +289,7 @@ const getODRequestById = async (id) => {
     populate: [
       { path: "student", populate: { path: "user" } },
       { path: "course" },
+      { path: "academicEvent" },
       { path: "approvedBy" },
       { path: "comments.user" }
     ]

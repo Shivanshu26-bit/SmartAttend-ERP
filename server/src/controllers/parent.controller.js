@@ -36,7 +36,8 @@ const getChildDashboard = async (req, res, next) => {
 
     // Verify parent has access to this student
     const parentProfile = await ParentProfile.findOne({ user: req.user.id });
-    if (!parentProfile || !parentProfile.students.includes(studentId)) {
+    if (!parentProfile || !parentProfile.students.some(s => s.toString() === studentId)) {
+
       throw ApiError.forbidden("Access denied: You are not authorized to view this student's profile.");
     }
 

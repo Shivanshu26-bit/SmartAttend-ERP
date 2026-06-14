@@ -146,6 +146,12 @@ const validateLivenessAttempt = async ({
 };
 
 const buildVerificationResult = async ({ session, studentId, record }) => {
+  const Student = require("../models/Student.model");
+  const student = await Student.findById(studentId).populate("user");
+  if (!student || !student.user || !student.user.emailVerifiedAt) {
+    throw ApiError.forbidden("Email verification is required to mark attendance.");
+  }
+
   const verification = record.verification;
   const verificationResult = {
     status: "PASSED",
@@ -215,19 +221,18 @@ const buildVerificationResult = async ({ session, studentId, record }) => {
     facultyId: verification.facultyId,
   });
 
-  const gpsPass =
-    gpsResult.withinRadius &&
-    gpsResult.distanceMeters <= MAX_GPS_DISTANCE_METERS;
+  const gpsPass = gpsResult.withinRadius;
+  const allowedRadius = gpsResult.radiusMeters || env.attendance.gpsAllowedRadiusMeters || 80;
   verificationResult.gps = {
     ...gpsResult,
     passed: gpsPass,
-    requiredDistanceMeters: MAX_GPS_DISTANCE_METERS,
+    requiredDistanceMeters: allowedRadius,
   };
   verificationResult.auditTrail.push(
     buildAuditEntry("GPS_VERIFICATION", gpsPass, {
       distanceMeters: gpsResult.distanceMeters,
       withinRadius: gpsResult.withinRadius,
-      allowedDistanceMeters: MAX_GPS_DISTANCE_METERS,
+      allowedDistanceMeters: allowedRadius,
     }),
   );
 
@@ -236,28 +241,86 @@ const buildVerificationResult = async ({ session, studentId, record }) => {
     verificationResult.failureReasons.push("GPS_DISTANCE");
   }
 
-  const livenessAttempt = await validateLivenessAttempt({
-    livenessAttemptId: verification.livenessAttemptId,
-    studentId,
-    sessionId: session._id,
-  });
+  let livenessAttempt = null;
+  try {
+    livenessAttempt = await validateLivenessAttempt({
+      livenessAttemptId: verification.livenessAttemptId,
+      studentId,
+      sessionId: session._id,
+    });
 
-  verificationResult.liveness = {
-    attemptId: livenessAttempt._id,
-    status: livenessAttempt.status,
-    score: livenessAttempt.score,
-    challengeType: livenessAttempt.challengeType,
-    passed: true,
-  };
-  verificationResult.auditTrail.push(
-    buildAuditEntry("LIVENESS_VERIFICATION", true, {
+    verificationResult.liveness = {
       attemptId: livenessAttempt._id,
       status: livenessAttempt.status,
-    }),
-  );
+      score: livenessAttempt.score,
+      challengeType: livenessAttempt.challengeType,
+      passed: true,
+    };
+    verificationResult.auditTrail.push(
+      buildAuditEntry("LIVENESS_VERIFICATION", true, {
+        attemptId: livenessAttempt._id,
+        status: livenessAttempt.status,
+      }),
+    );
+  } catch (err) {
+    verificationResult.status = "FAILED";
+    verificationResult.failureReasons.push("LIVENESS_FAILURE");
+    verificationResult.liveness = {
+      passed: false,
+      message: err.message,
+    };
+    verificationResult.auditTrail.push(
+      buildAuditEntry("LIVENESS_VERIFICATION", false, {
+        message: err.message,
+      }),
+    );
+  }
 
   if (verificationResult.failureReasons.length) {
     verificationResult.status = "FAILED";
+    const socketService = require("../services/socket.service");
+    const Student = require("../models/Student.model");
+    const ProxyAttempt = require("../models/ProxyAttempt.model");
+
+    for (const reason of verificationResult.failureReasons) {
+      let detailsObj = {};
+      if (reason === "FACE_MATCH") {
+        detailsObj = { score: verificationResult.faceMatch?.bestMatch?.score, threshold: FACE_MATCH_THRESHOLD };
+      } else if (reason === "GPS_DISTANCE") {
+        detailsObj = { distanceMeters: verificationResult.gps?.distanceMeters, allowed: verificationResult.gps?.requiredDistanceMeters || 80 };
+      } else if (reason === "LIVENESS_FAILURE") {
+        detailsObj = { message: verificationResult.liveness?.message };
+      }
+
+      let attemptType = "FACE_MISMATCH";
+      if (reason === "GPS_DISTANCE") attemptType = "GPS_DISTANCE";
+      else if (reason === "LIVENESS_FAILURE") attemptType = "LIVENESS_FAILURE";
+
+      await ProxyAttempt.create({
+        student: studentId,
+        attendanceSession: session._id,
+        attemptType,
+        details: detailsObj,
+      }).catch(err => console.error("Failed to log proxy attempt:", err));
+    }
+
+    let failedPayload = {
+      attendanceSession: session._id,
+      student: studentId,
+      status: "FAILED",
+      recordedAt: new Date(),
+      failureReasons: verificationResult.failureReasons,
+      gps: verificationResult.gps,
+      faceMatch: verificationResult.faceMatch,
+    };
+
+    Student.findById(studentId).populate("user").then((studentProfile) => {
+      if (studentProfile) failedPayload.student = studentProfile;
+      socketService.emitAttendanceFailed(failedPayload);
+    }).catch(() => {
+      socketService.emitAttendanceFailed(failedPayload);
+    });
+
     throw ApiError.badRequest("Attendance verification failed.", {
       verificationResult,
     });
@@ -305,7 +368,7 @@ const normalizeAttendanceRecord = async (session, record, recordedBy) => {
     const odleaveService = require("./odleave.service");
     const hasOD = await odleaveService.hasApprovedOD(baseRecord.student, session.course, session.sessionDate);
     if (hasOD) {
-      baseRecord.status = "ON_LEAVE";
+      baseRecord.status = "ON_DUTY";
       baseRecord.reason = "Approved OD Leave exception applied";
     }
   }
@@ -347,7 +410,21 @@ const createAttendanceRecords = async (sessionId, records, recordedBy) => {
     throw ApiError.badRequest("Attendance records are required.");
   }
 
-  const session = await verifyOpenSession(sessionId);
+  let session;
+  try {
+    session = await verifyOpenSession(sessionId);
+  } catch (error) {
+    const ProxyAttempt = require("../models/ProxyAttempt.model");
+    if (records[0] && records[0].student) {
+      await ProxyAttempt.create({
+        student: records[0].student,
+        attendanceSession: sessionId,
+        attemptType: "SESSION_CLOSED",
+        details: { message: error.message },
+      }).catch(err => console.error("Failed to log session closed proxy attempt:", err));
+    }
+    throw error;
+  }
 
   const normalizedRecords = await Promise.all(
     records.map((record) =>

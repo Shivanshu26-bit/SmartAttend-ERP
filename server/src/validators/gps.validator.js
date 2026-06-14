@@ -49,8 +49,9 @@ const verifyLocationSchema = Joi.object({
   geofenceId: objectId.allow(null),
   timetableId: objectId.allow(null),
   facultyId: objectId.allow(null),
+  attendanceSessionId: objectId.allow(null),
 })
-  .or("geofenceId", "timetableId", "facultyId")
+  .or("geofenceId", "timetableId", "facultyId", "attendanceSessionId")
   .required();
 
 const assignFacultyLocationSchema = Joi.object({

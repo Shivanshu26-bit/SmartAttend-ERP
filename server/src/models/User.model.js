@@ -37,6 +37,12 @@ const userSchema = new mongoose.Schema(
         message: "A valid email address is required"
       }
     },
+    googleId: {
+      type: String,
+      unique: true,
+      sparse: true,
+      index: true
+    },
     passwordHash: {
       type: String,
       required: true,
@@ -114,6 +120,11 @@ const userSchema = new mongoose.Schema(
     facultyProfile: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Faculty",
+      index: true
+    },
+    parentProfile: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "ParentProfile",
       index: true
     },
     adminProfile: {

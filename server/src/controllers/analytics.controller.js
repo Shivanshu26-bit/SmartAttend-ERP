@@ -445,9 +445,48 @@ const triggerLowAttendanceWarnings = async (req, res, next) => {
   }
 };
 
+const getProxySummary = async (req, res, next) => {
+  try {
+    const ProxyAttempt = require("../models/ProxyAttempt.model");
+
+    const totalAttempts = await ProxyAttempt.countDocuments();
+
+    const byType = await ProxyAttempt.aggregate([
+      {
+        $group: {
+          _id: "$attemptType",
+          count: { $sum: 1 }
+        }
+      }
+    ]);
+
+    const recentAttempts = await ProxyAttempt.find()
+      .populate({
+        path: "student",
+        populate: { path: "user", select: "firstName lastName email" }
+      })
+      .populate({
+        path: "attendanceSession",
+        populate: { path: "course", select: "code title" }
+      })
+      .sort({ timestamp: -1 })
+      .limit(20)
+      .lean();
+
+    ApiResponse.ok(res, {
+      totalAttempts,
+      byType,
+      recentAttempts
+    }, "Proxy attempts summary loaded successfully");
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getAdminDashboardStats,
   getAttendanceReports,
   getLowAttendanceAlerts,
-  triggerLowAttendanceWarnings
+  triggerLowAttendanceWarnings,
+  getProxySummary
 };

@@ -119,7 +119,23 @@ const getFaceEnrollmentById = async (id) => {
 };
 
 const findBestProfileMatch = async ({ descriptor, studentId }) => {
-  validateDescriptor(descriptor, env.attendance.faceDescriptorDimensions);
+  let activeDescriptor = descriptor;
+  if (!activeDescriptor && studentId) {
+    const profile = await FaceProfileRepository.findOne({
+      ownerModel: "Student",
+      ownerId: studentId,
+      active: true,
+    });
+    if (profile) {
+      activeDescriptor = profile.descriptor;
+    }
+  }
+
+  if (!activeDescriptor) {
+    throw ApiError.badRequest("Face descriptor is required.");
+  }
+
+  validateDescriptor(activeDescriptor, env.attendance.faceDescriptorDimensions);
 
   const filter = { active: true };
   if (studentId) {
@@ -135,7 +151,7 @@ const findBestProfileMatch = async ({ descriptor, studentId }) => {
   let bestMatch = null;
 
   for (const profile of profiles) {
-    const score = cosineSimilarity(profile.descriptor, descriptor);
+    const score = cosineSimilarity(profile.descriptor, activeDescriptor);
     if (!bestMatch || score > bestMatch.score) {
       bestMatch = {
         score,
@@ -143,6 +159,7 @@ const findBestProfileMatch = async ({ descriptor, studentId }) => {
         ownerModel: profile.ownerModel,
         ownerId: profile.ownerId,
         active: profile.active,
+        descriptor: profile.descriptor,
       };
     }
   }
@@ -156,6 +173,7 @@ const matchFaceDescriptor = async ({ descriptor, studentId }) => {
     bestMatch,
     isMatch: bestMatch.score >= env.attendance.faceMatchThreshold,
     threshold: env.attendance.faceMatchThreshold,
+    descriptor: bestMatch.descriptor,
   };
 };
 

@@ -29,6 +29,19 @@ const login = async (req, res, next) => {
   }
 };
 
+const googleLogin = async (req, res, next) => {
+  try {
+    const result = await authService.loginWithGoogle({
+      idToken: req.body.idToken,
+      context: getClientContext(req)
+    });
+
+    ApiResponse.ok(res, result, "Google Login successful");
+  } catch (error) {
+    next(error);
+  }
+};
+
 const refreshToken = async (req, res, next) => {
   try {
     const result = await authService.refreshAccessToken({
@@ -102,11 +115,53 @@ const confirmPasswordReset = async (req, res, next) => {
   }
 };
 
+const changePassword = async (req, res, next) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    const context = getClientContext(req);
+    const result = await authService.changePassword({
+      userId: req.user._id,
+      currentPassword,
+      newPassword,
+      context
+    });
+    ApiResponse.ok(res, result, "Password changed successfully");
+  } catch (error) {
+    next(error);
+  }
+};
+
+const requestEmailVerification = async (req, res, next) => {
+  try {
+    const { email } = req.body;
+    const context = getClientContext(req);
+    const result = await authService.requestEmailVerification({ email, context });
+    ApiResponse.ok(res, result, "Verification email sent successfully");
+  } catch (error) {
+    next(error);
+  }
+};
+
+const confirmEmailVerification = async (req, res, next) => {
+  try {
+    const { token } = req.body;
+    const context = getClientContext(req);
+    const result = await authService.confirmEmailVerification({ token, context });
+    ApiResponse.ok(res, result, "Email verified successfully");
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   login,
+  googleLogin,
   refreshToken,
   logout,
   me,
   requestPasswordReset,
-  confirmPasswordReset
+  confirmPasswordReset,
+  changePassword,
+  requestEmailVerification,
+  confirmEmailVerification
 };

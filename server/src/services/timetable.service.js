@@ -10,6 +10,7 @@ const normalizePaginationOptions = (query) => ({
 const POPULATE_OPTIONS = [
   { path: "academicTerm", select: "code name academicYear" },
   { path: "department", select: "code name" },
+  { path: "program", select: "code name level" },
   { path: "course", select: "code title" },
   { path: "faculty", select: "employeeId designation", populate: { path: "user", select: "firstName lastName email" } },
 ];
@@ -27,6 +28,10 @@ const listTimetableEntries = async (query) => {
 
   if (query.department) {
     filter.department = query.department;
+  }
+
+  if (query.program) {
+    filter.program = query.program;
   }
 
   if (query.section) {
@@ -103,6 +108,9 @@ const getMyTimetable = async (user, query = {}) => {
       throw new Error("Student profile not found");
     }
     filter.department = student.department;
+    if (student.program) {
+      filter.program = student.program;
+    }
     if (student.section) {
       filter.section = student.section;
     }
@@ -126,6 +134,7 @@ const getMyTimetable = async (user, query = {}) => {
     .populate([
       { path: "academicTerm", select: "code name academicYear" },
       { path: "department", select: "code name" },
+      { path: "program", select: "code name level" },
       { path: "course", select: "code title" },
       { path: "faculty", select: "employeeId designation", populate: { path: "user", select: "firstName lastName email" } },
     ])

@@ -21,11 +21,35 @@ router.get("/", async (req, res, next) => {
     if (req.query.academicTerm) filter.academicTerm = req.query.academicTerm;
     if (req.query.section) filter.section = req.query.section.toUpperCase();
 
+    if (req.user) {
+      if (req.user.role === "STUDENT") {
+        const Student = require("../models/Student.model");
+        const studentProfile = await Student.findOne({ user: req.user._id, isDeleted: false });
+        if (studentProfile) {
+          const Course = require("../models/Course.model");
+          const courses = await Course.find({ department: studentProfile.department, isDeleted: false });
+          const courseIds = courses.map(c => c._id);
+          filter.course = { $in: courseIds };
+          filter.section = studentProfile.section.toUpperCase();
+        } else {
+          filter._id = null;
+        }
+      } else if (req.user.role === "FACULTY") {
+        const Faculty = require("../models/Faculty.model");
+        const facultyProfile = await Faculty.findOne({ user: req.user._id, isDeleted: false });
+        if (facultyProfile) {
+          filter.faculty = facultyProfile._id;
+        } else {
+          filter._id = null;
+        }
+      }
+    }
+
     const items = await CourseAllocation.find(filter)
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit)
-      .populate("course", "name code credits")
+      .populate("course", "title code credits")
       .populate({
         path: "faculty",
         populate: { path: "user", select: "firstName lastName email" }

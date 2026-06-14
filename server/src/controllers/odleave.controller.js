@@ -80,6 +80,16 @@ const listRequests = async (req, res, next) => {
         throw ApiError.forbidden("Access denied: Student profile required.");
       }
       filter.student = student._id;
+    } else if (req.user.role === "FACULTY") {
+      const Faculty = require("../models/Faculty.model");
+      const facultyProfile = await Faculty.findOne({ user: req.user.id });
+      if (facultyProfile) {
+        const StudentModel = require("../models/Student.model");
+        const studentIds = await StudentModel.find({ department: facultyProfile.department, isDeleted: false }).distinct("_id");
+        filter.student = { $in: studentIds };
+      } else {
+        filter.student = { $in: [] };
+      }
     } else {
       if (req.query.studentId) filter.student = req.query.studentId;
       if (req.query.courseId) filter.course = req.query.courseId;

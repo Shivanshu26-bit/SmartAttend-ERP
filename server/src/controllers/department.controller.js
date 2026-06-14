@@ -3,7 +3,17 @@ const ApiResponse = require("../utils/ApiResponse");
 
 const listDepartments = async (req, res, next) => {
   try {
-    const result = await departmentService.listDepartments(req.query);
+    const query = { ...req.query };
+    if (req.user && req.user.role === "STUDENT") {
+      const Student = require("../models/Student.model");
+      const studentProfile = await Student.findOne({ user: req.user._id, isDeleted: false });
+      if (studentProfile) {
+        query._id = studentProfile.department;
+      } else {
+        query._id = "000000000000000000000000";
+      }
+    }
+    const result = await departmentService.listDepartments(query);
     ApiResponse.paginated(
       res,
       result.items,
@@ -26,6 +36,14 @@ const createDepartment = async (req, res, next) => {
 
 const getDepartmentById = async (req, res, next) => {
   try {
+    if (req.user && req.user.role === "STUDENT") {
+      const Student = require("../models/Student.model");
+      const studentProfile = await Student.findOne({ user: req.user._id, isDeleted: false });
+      if (studentProfile && studentProfile.department.toString() !== req.params.id) {
+        const ApiError = require("../utils/ApiError");
+        throw ApiError.forbidden("You do not have access to this department");
+      }
+    }
     const department = await departmentService.getDepartmentById(req.params.id);
     ApiResponse.ok(res, department, "Department loaded successfully");
   } catch (error) {

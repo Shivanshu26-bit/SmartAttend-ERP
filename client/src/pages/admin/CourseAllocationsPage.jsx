@@ -155,7 +155,7 @@ const CourseAllocationsPage = () => {
   };
 
   const filteredAllocations = allocations.filter((alloc) => {
-    const courseName = (alloc.course?.name || "").toLowerCase();
+    const courseName = (alloc.course?.title || alloc.course?.name || "").toLowerCase();
     const courseCode = (alloc.course?.code || "").toLowerCase();
     const facultyName = `${alloc.faculty?.user?.firstName || ""} ${alloc.faculty?.user?.lastName || ""}`.toLowerCase();
     const term = searchTerm.toLowerCase();
@@ -255,7 +255,7 @@ const CourseAllocationsPage = () => {
                   {filteredAllocations.map((alloc) => (
                     <tr key={alloc._id} className="hover:bg-slate-900/40 transition-colors">
                       <td className="px-6 py-4">
-                        <div className="font-semibold text-slate-100">{alloc.course?.name || "N/A"}</div>
+                        <div className="font-semibold text-slate-100">{alloc.course?.title || alloc.course?.name || "N/A"}</div>
                         <div className="text-xs text-cyan-400 font-mono mt-0.5">{alloc.course?.code || "N/A"}</div>
                       </td>
                       <td className="px-6 py-4">
@@ -303,7 +303,7 @@ const CourseAllocationsPage = () => {
                 >
                   {courses.map((c) => (
                     <option key={c._id} value={c._id}>
-                      {c.name} ({c.code})
+                    {c.title || c.name} ({c.code})
                     </option>
                   ))}
                 </select>

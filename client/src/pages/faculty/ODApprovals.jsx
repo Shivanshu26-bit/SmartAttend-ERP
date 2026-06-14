@@ -68,6 +68,10 @@ const ODApprovals = () => {
   };
 
   const handleConfirmAction = async () => {
+    if (actionType === "REJECTED" && (!comment || comment.trim().length < 5)) {
+      setActionError("A reason (minimum 5 characters) is mandatory for rejection.");
+      return;
+    }
     setActionLoading(true);
     setActionError(null);
     try {
@@ -131,156 +135,187 @@ const ODApprovals = () => {
           </CardContent>
         </Card>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/40">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-slate-900/80 text-slate-300 border-b border-slate-800 text-xs font-semibold uppercase tracking-wider">
-                <th className="px-6 py-4">Student</th>
-                <th className="px-6 py-4">Course</th>
-                <th className="px-6 py-4">Duration</th>
-                <th className="px-6 py-4">Status</th>
-                <th className="px-6 py-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800 text-slate-300 text-sm">
-              {requests.map((req) => (
-                <tr key={req._id} className="hover:bg-slate-900/40 transition-colors">
-                  <td className="px-6 py-4">
-                    <div className="font-semibold text-slate-100">
-                      {req.student?.user?.firstName} {req.student?.user?.lastName || ""}
-                    </div>
-                    <div className="text-xs text-slate-500 mt-0.5">
-                      Roll: {req.student?.rollNumber || "N/A"}
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="font-semibold text-slate-100">{req.course?.name || "N/A"}</div>
-                    <div className="text-xs text-slate-500 mt-0.5">{req.course?.code || "N/A"}</div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-1.5 text-slate-200">
-                      <span>{new Date(req.startDate).toLocaleDateString()}</span>
-                      <ArrowRight className="w-3.5 h-3.5 text-slate-500" />
-                      <span>{new Date(req.endDate).toLocaleDateString()}</span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className={`px-2.5 py-1 text-xs font-semibold rounded-full uppercase ${getStatusColor(req.status)}`}>
-                      {req.status}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 text-right">
-                    <button
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Requests List */}
+          <div className={`${selectedRequest ? "lg:col-span-7" : "lg:col-span-12"} transition-all duration-300`}>
+            <div className="overflow-x-auto rounded-2xl border border-slate-800/80 bg-slate-950/40 shadow-inner">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-slate-900/40 text-slate-400 border-b border-slate-800 text-[10px] font-extrabold uppercase tracking-wider">
+                    <th className="px-5 py-4">Student</th>
+                    <th className="px-5 py-4">Course / Event</th>
+                    <th className="px-5 py-4">Duration</th>
+                    <th className="px-5 py-4">Status</th>
+                    <th className="px-5 py-4 text-right">Review</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-850 text-slate-300 text-sm">
+                  {requests.map((req) => (
+                    <tr 
+                      key={req._id} 
+                      className={`transition-colors duration-150 cursor-pointer ${selectedRequest?._id === req._id ? "bg-slate-900/60" : "hover:bg-slate-900/30"}`}
                       onClick={() => setSelectedRequest(req)}
-                      className="text-cyan-400 hover:text-cyan-300 hover:bg-slate-800/40 p-2 rounded-lg transition-all"
-                      title="Review Request"
                     >
-                      <Eye className="w-4 h-4" />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+                      <td className="px-5 py-4">
+                        <div className="font-bold text-slate-100">
+                          {req.student?.user?.firstName} {req.student?.user?.lastName || ""}
+                        </div>
+                        <div className="text-[10px] text-slate-500 font-mono mt-0.5">
+                          Roll: {req.student?.rollNumber || "N/A"}
+                        </div>
+                      </td>
+                      <td className="px-5 py-4">
+                        {req.academicEvent ? (
+                          <>
+                            <div className="font-bold text-slate-100 text-xs">{req.academicEvent.title}</div>
+                            <div className="text-[10px] text-slate-500 font-medium uppercase mt-0.5">Event ({req.academicEvent.type})</div>
+                          </>
+                        ) : (
+                          <>
+                            <div className="font-bold text-slate-100 text-xs">{req.course?.name || "General"}</div>
+                            <div className="text-[10px] text-slate-500 font-mono mt-0.5">{req.course?.code || "Academic Leave"}</div>
+                          </>
+                        )}
+                      </td>
+                      <td className="px-5 py-4">
+                        <div className="flex items-center gap-1 text-xs text-slate-200">
+                          <span>{new Date(req.startDate).toLocaleDateString(undefined, {month: 'short', day: 'numeric'})}</span>
+                          <ArrowRight className="w-3 h-3 text-slate-500" />
+                          <span>{new Date(req.endDate).toLocaleDateString(undefined, {month: 'short', day: 'numeric'})}</span>
+                        </div>
+                      </td>
+                      <td className="px-5 py-4">
+                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wider uppercase border ${getStatusColor(req.status)}`}>
+                          {req.status}
+                        </span>
+                      </td>
+                      <td className="px-5 py-4 text-right" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          onClick={() => setSelectedRequest(req)}
+                          className={`p-2 rounded-xl transition-all duration-200 ${selectedRequest?._id === req._id ? "bg-cyan-500 text-slate-950" : "text-cyan-400 hover:text-cyan-300 hover:bg-slate-800/40"}`}
+                          title="Review Request"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
 
-      {/* Details Side Panel / Drawer */}
-      {selectedRequest && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex justify-end z-50 animate-fade-in">
-          <div className="absolute inset-0" onClick={() => setSelectedRequest(null)} />
-          <div className="relative w-full max-w-lg bg-slate-900 h-full border-l border-slate-800 shadow-2xl p-6 overflow-y-auto flex flex-col justify-between z-10 transition-transform">
-            <div>
-              <div className="flex items-center justify-between border-b border-slate-800 pb-4 mb-6">
-                <h3 className="text-xl font-bold text-slate-100">Review OD Request</h3>
+          {/* Details Panel */}
+          {selectedRequest && (
+            <div className="lg:col-span-5 border border-slate-800/80 bg-gradient-to-b from-slate-900/60 to-slate-900/10 backdrop-blur-md rounded-2xl p-5 shadow-2xl relative animate-fade-in space-y-5">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div>
+                  <h3 className="text-base font-black text-slate-100">Request Details</h3>
+                  <p className="text-[10px] text-slate-400 uppercase tracking-widest mt-0.5">Approval Portal</p>
+                </div>
                 <button
                   onClick={() => setSelectedRequest(null)}
-                  className="text-slate-400 hover:text-slate-200 p-1 bg-slate-800/50 hover:bg-slate-800 rounded-lg transition-all"
+                  className="text-slate-400 hover:text-slate-200 p-1.5 bg-slate-800/50 hover:bg-slate-800 rounded-xl transition-all"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="space-y-6">
-                <div className="bg-slate-950/40 border border-slate-800 p-4 rounded-lg">
-                  <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Student Profile</h4>
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-cyan-600/20 text-cyan-400 font-bold flex items-center justify-center">
-                      {selectedRequest.student?.user?.firstName?.charAt(0)}
+              <div className="space-y-4">
+                <div className="bg-slate-950/40 border border-slate-850 p-4 rounded-xl shadow-inner">
+                  <h4 className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-2.5">Student Profile</h4>
+                  <div className="grid grid-cols-2 gap-y-2 gap-x-4 text-xs text-slate-350">
+                    <div>
+                      <span className="block text-[10px] text-slate-500 uppercase font-semibold">Name</span>
+                      <strong className="text-slate-200 font-bold">{selectedRequest.studentName || `${selectedRequest.student?.user?.firstName || ""} ${selectedRequest.student?.user?.lastName || ""}`}</strong>
                     </div>
                     <div>
-                      <p className="font-semibold text-slate-100">
-                        {selectedRequest.student?.user?.firstName} {selectedRequest.student?.user?.lastName || ""}
-                      </p>
-                      <p className="text-xs text-slate-500">
-                        Roll: {selectedRequest.student?.rollNumber}
-                      </p>
+                      <span className="block text-[10px] text-slate-500 uppercase font-semibold">Roll Number</span>
+                      <strong className="text-slate-200 font-mono">{selectedRequest.rollNumber || selectedRequest.student?.rollNumber || "N/A"}</strong>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] text-slate-500 uppercase font-semibold">Department</span>
+                      <span className="text-slate-300 font-semibold">{selectedRequest.departmentName || selectedRequest.student?.department?.name || "N/A"}</span>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] text-slate-500 uppercase font-semibold">Semester / Sec</span>
+                      <span className="text-slate-300 font-semibold">Semester {selectedRequest.semester || selectedRequest.student?.currentSemester || "N/A"} ({selectedRequest.section || selectedRequest.student?.section || "A"})</span>
                     </div>
                   </div>
                 </div>
 
                 <div>
-                  <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Course</h4>
-                  <p className="text-slate-200 font-medium">
-                    {selectedRequest.course?.name} ({selectedRequest.course?.code})
+                  <h4 className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-1">Target Context</h4>
+                  <p className="text-sm text-slate-200 font-extrabold">
+                    {selectedRequest.academicEvent ? (
+                      `[Event] ${selectedRequest.academicEvent.title} (${selectedRequest.academicEvent.type})`
+                    ) : (
+                      selectedRequest.course ? `${selectedRequest.course.name} (${selectedRequest.course.code})` : "General Academic Leave"
+                    )}
                   </p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Start Date</h4>
-                    <p className="text-slate-200 font-medium">{new Date(selectedRequest.startDate).toLocaleDateString()}</p>
+                    <h4 className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-1">Start Date</h4>
+                    <p className="text-xs text-slate-200 font-bold flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 text-cyan-500" />
+                      {new Date(selectedRequest.startDate).toLocaleDateString(undefined, {dateStyle: 'medium'})}
+                    </p>
                   </div>
                   <div>
-                    <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">End Date</h4>
-                    <p className="text-slate-200 font-medium">{new Date(selectedRequest.endDate).toLocaleDateString()}</p>
+                    <h4 className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-1">End Date</h4>
+                    <p className="text-xs text-slate-200 font-bold flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 text-cyan-500" />
+                      {new Date(selectedRequest.endDate).toLocaleDateString(undefined, {dateStyle: 'medium'})}
+                    </p>
                   </div>
                 </div>
 
                 <div>
-                  <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Reason</h4>
-                  <p className="text-slate-300 bg-slate-950/40 p-3 rounded-lg border border-slate-800/60 leading-relaxed text-sm">
+                  <h4 className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-1.5">Student Reason</h4>
+                  <p className="text-xs text-slate-300 bg-slate-950/40 p-3.5 rounded-xl border border-slate-850 leading-relaxed font-medium shadow-inner">
                     {selectedRequest.reason}
                   </p>
                 </div>
 
                 <div>
-                  <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Supporting Document</h4>
+                  <h4 className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-2">Academic Proof Attachment</h4>
                   {selectedRequest.supportingDocument ? (
                     <button
                       onClick={() => handleOpenDoc(selectedRequest.supportingDocument)}
-                      className="flex items-center gap-3 w-full p-3 rounded-lg bg-cyan-600/10 hover:bg-cyan-600/20 text-cyan-400 border border-cyan-500/20 transition-all font-medium text-sm"
+                      className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/25 transition-all font-bold text-xs uppercase tracking-wider shadow-sm"
                     >
-                      <FileText className="w-5 h-5" />
+                      <FileText className="w-4 h-4" />
                       <span>View Supporting Document</span>
                     </button>
                   ) : (
-                    <p className="text-sm text-slate-500 italic">No document uploaded</p>
+                    <p className="text-xs text-slate-500 italic bg-slate-950/20 p-3 rounded-xl text-center border border-slate-850">No files uploaded by student</p>
                   )}
                 </div>
 
-                {/* History/Comments Timeline */}
+                {/* Comments activity */}
                 <div>
-                  <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Comments & History</h4>
-                  <div className="space-y-4">
+                  <h4 className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-2.5">Decision Log</h4>
+                  <div className="space-y-3">
                     {selectedRequest.comments?.length === 0 ? (
-                      <p className="text-sm text-slate-500 italic">No status activity logged yet.</p>
+                      <p className="text-xs text-slate-550 italic bg-slate-950/20 p-3 rounded-xl text-center border border-slate-850">No logs on this request yet</p>
                     ) : (
                       selectedRequest.comments.map((c, i) => (
-                        <div key={i} className="flex gap-3 text-sm">
-                          <div className="flex-shrink-0 w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center text-slate-300">
-                            <MessageSquare className="w-4 h-4" />
+                        <div key={i} className="flex gap-2.5 text-xs">
+                          <div className="flex-shrink-0 w-7 h-7 rounded-full bg-slate-800 border border-slate-700/50 flex items-center justify-center text-slate-300 font-bold">
+                            C
                           </div>
-                          <div className="flex-1 bg-slate-950/40 border border-slate-800/80 p-3 rounded-lg">
+                          <div className="flex-1 bg-slate-950/40 border border-slate-850 p-2.5 rounded-xl">
                             <div className="flex justify-between items-center mb-1">
-                              <span className="font-semibold text-slate-300">
-                                {c.user?.firstName ? `${c.user.firstName} ${c.user.lastName || ""}` : "User"}
+                              <span className="font-bold text-slate-300 text-[10px]">
+                                {c.user?.firstName ? `${c.user.firstName} ${c.user.lastName || ""}` : "Advisor"}
                               </span>
-                              <span className="text-xs text-slate-500">
-                                {new Date(c.createdAt).toLocaleString()}
+                              <span className="text-[9px] text-slate-550">
+                                {new Date(c.createdAt).toLocaleDateString(undefined, {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'})}
                               </span>
                             </div>
-                            <p className="text-slate-400 text-xs leading-relaxed">{c.comment}</p>
+                            <p className="text-slate-400 text-[11px] leading-normal font-medium">{c.comment}</p>
                           </div>
                         </div>
                       ))
@@ -288,33 +323,33 @@ const ODApprovals = () => {
                   </div>
                 </div>
               </div>
-            </div>
 
-            <div className="border-t border-slate-800 pt-4 mt-6">
-              {selectedRequest.status === "PENDING" ? (
-                <div className="flex gap-4">
-                  <Button
-                    onClick={() => openActionModal("REJECTED")}
-                    variant="danger"
-                    className="flex-1"
-                  >
-                    <Ban className="w-4 h-4" /> Reject
+              <div className="border-t border-slate-850 pt-4">
+                {selectedRequest.status === "PENDING" ? (
+                  <div className="flex gap-3">
+                    <Button
+                      onClick={() => openActionModal("REJECTED")}
+                      variant="danger"
+                      className="flex-1 py-2.5 font-bold text-xs uppercase tracking-wider rounded-xl transition-all shadow-md shadow-red-500/10"
+                    >
+                      <Ban className="w-3.5 h-3.5" /> Reject
+                    </Button>
+                    <Button
+                      onClick={() => openActionModal("APPROVED")}
+                      variant="primary"
+                      className="flex-1 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-extrabold text-xs uppercase tracking-wider rounded-xl transition-all shadow-lg shadow-emerald-500/10"
+                    >
+                      <Check className="w-3.5 h-3.5" /> Approve
+                    </Button>
+                  </div>
+                ) : (
+                  <Button onClick={() => setSelectedRequest(null)} variant="secondary" className="w-full py-2.5 rounded-xl font-bold text-xs uppercase tracking-widest bg-slate-800 border border-slate-700/50 hover:bg-slate-700/80 text-slate-300 transition-all">
+                    Close Details
                   </Button>
-                  <Button
-                    onClick={() => openActionModal("APPROVED")}
-                    variant="primary"
-                    className="flex-1 bg-green-600 hover:bg-green-700 text-white shadow-green-600/10"
-                  >
-                    <Check className="w-4 h-4" /> Approve
-                  </Button>
-                </div>
-              ) : (
-                <Button onClick={() => setSelectedRequest(null)} variant="secondary" className="w-full">
-                  Close Review
-                </Button>
-              )}
+                )}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       )}
 

@@ -24,6 +24,8 @@ const idParamSchema = Joi.object({
 const listCourseQuerySchema = Joi.object({
   search: Joi.string().trim().max(200).allow(""),
   department: objectId.allow(null),
+  semester: Joi.number().integer().min(1).max(20).allow(null),
+  _ids: Joi.array().items(objectId).allow(null),
   status: Joi.string()
     .valid(...Object.values(Course.statuses))
     .allow(null),

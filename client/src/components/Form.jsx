@@ -9,7 +9,7 @@ const Input = ({ label, error, helperText, className = "", ...props }) => (
       </label>
     )}
     <input
-      className={`w-full px-4 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 ${error ? "border-red-500" : ""} ${className}`}
+      className={`w-full px-4 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 ${error ? "border-red-500" : ""} ${className}`}
       {...props}
     />
     {error && <p className="text-sm text-red-500 mt-1">{error}</p>}
@@ -36,7 +36,7 @@ const Textarea = ({
     )}
     <textarea
       rows={rows}
-      className={`w-full px-4 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 ${error ? "border-red-500" : ""} ${className}`}
+      className={`w-full px-4 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 ${error ? "border-red-500" : ""} ${className}`}
       {...props}
     />
     {error && <p className="text-sm text-red-500 mt-1">{error}</p>}
@@ -62,7 +62,7 @@ const Select = ({
       </label>
     )}
     <select
-      className={`w-full px-4 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 ${error ? "border-red-500" : ""} ${className}`}
+      className={`w-full px-4 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 ${error ? "border-red-500" : ""} ${className}`}
       {...props}
     >
       {options.map((option) => (

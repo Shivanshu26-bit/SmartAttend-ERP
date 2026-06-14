@@ -72,7 +72,7 @@ const createSession = async (payload, userId) => {
   (async () => {
     try {
       const courseRec = await Course.findById(session.course);
-      const courseName = courseRec ? courseRec.name : "Scheduled Course";
+      const courseName = courseRec ? (courseRec.title || courseRec.name) : "Scheduled Course";
 
       const enrollments = await Enrollment.find({
         course: session.course,

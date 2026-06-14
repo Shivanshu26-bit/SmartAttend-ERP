@@ -71,6 +71,18 @@ const connectDatabase = async () => {
 
   try {
     await connectionPromise;
+    const fs = require("fs");
+    const path = require("path");
+    const modelsDir = path.join(__dirname, "../models");
+    if (fs.existsSync(modelsDir)) {
+      const files = fs.readdirSync(modelsDir);
+      for (const file of files) {
+        if (file.endsWith(".model.js")) {
+          require(path.join(modelsDir, file));
+        }
+      }
+      logger.info(`Preloaded ${files.filter(f => f.endsWith(".model.js")).length} Mongoose models`);
+    }
     return mongoose.connection;
   } catch (error) {
     connectionPromise = null;

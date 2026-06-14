@@ -14,6 +14,7 @@ export default function AttendanceMonitor() {
   const [sessions, setSessions] = useState([]);
   const [selected, setSelected] = useState(null);
   const [records, setRecords] = useState([]);
+  const [failedAttempts, setFailedAttempts] = useState([]);
   const [loading, setLoading] = useState(false);
   const [connected, setConnected] = useState(false);
 
@@ -74,6 +75,18 @@ export default function AttendanceMonitor() {
       }
     });
 
+    socket.on("attendance:failed", (record) => {
+      const currentSelected = selectedRef.current;
+      if (!currentSelected) return;
+
+      const recordSessionId = record.attendanceSession?._id || record.attendanceSession;
+      if (recordSessionId === currentSelected._id) {
+        setFailedAttempts((prev) => {
+          return [record, ...prev];
+        });
+      }
+    });
+
     socket.on("session:closed", (sessionObj) => {
       const currentSelected = selectedRef.current;
       if (currentSelected && sessionObj._id === currentSelected._id) {
@@ -124,6 +137,7 @@ export default function AttendanceMonitor() {
 
     setSelected(nextSelected);
     setRecords([]);
+    setFailedAttempts([]);
     
     if (nextSelected) {
       setLoading(true);
@@ -219,6 +233,7 @@ export default function AttendanceMonitor() {
                   socketRef.current.emit("leave-session", selected._id);
                 }
                 setRecords([]);
+                setFailedAttempts([]);
                 setSelected(null);
               }}
             >
@@ -228,68 +243,206 @@ export default function AttendanceMonitor() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Live Records Queue ({records.length})</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {loading ? (
-            <div className="text-center py-8">
-              <div className="w-8 h-8 border-4 border-slate-700 border-t-cyan-500 rounded-full animate-spin mx-auto mb-3" />
-              <p className="text-slate-400">Fetching records...</p>
-            </div>
-          ) : records.length === 0 ? (
-            <div className="text-center py-8 text-slate-500">No attendance records found yet. Waiting for live events...</div>
-          ) : (
-            <div className="space-y-3">
-              {records.map((r) => {
-                // Safely resolve student name
-                const studentName = r.student?.user
-                  ? `${r.student.user.firstName} ${r.student.user.lastName}`
-                  : (r.enrollment?.studentName || r.student?.rollNumber || r.student || "Unknown Student");
-                const rollNumber = r.student?.rollNumber || "";
+      {selected && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+          <Card className="bg-slate-900/40 border border-slate-800">
+            <CardContent className="pt-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-slate-400 text-sm font-medium">Present Students</p>
+                  <p className="text-3xl font-bold text-green-400 mt-2">
+                    {records.filter(r => r.status === "PRESENT").length}
+                  </p>
+                </div>
+                <div className="w-12 h-12 bg-green-500/10 rounded-xl flex items-center justify-center border border-green-500/20">
+                  <span className="text-green-400 text-lg font-bold">✔</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
 
-                return (
-                  <div
-                    key={r._id}
-                    className="flex items-center justify-between p-4 bg-slate-800/40 border border-slate-800 rounded-xl hover:bg-slate-800/60 transition-all duration-200"
-                  >
-                    <div>
-                      <p className="font-semibold text-slate-100">
-                        {studentName} {rollNumber && <span className="text-xs text-cyan-400 font-mono ml-2">({rollNumber})</span>}
-                      </p>
-                      <p className="text-xs text-slate-500 mt-1">
-                        {new Date(r.recordedAt).toLocaleString()}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <select
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 border focus:outline-none focus:border-cyan-500 cursor-pointer ${
-                          r.status === "PRESENT"
-                            ? "text-green-400 border-green-500/30"
-                            : r.status === "ABSENT"
-                            ? "text-red-400 border-red-500/30"
-                            : r.status === "LATE"
-                            ? "text-yellow-400 border-yellow-500/30"
-                            : "text-slate-300 border-slate-700"
-                        }`}
-                        value={r.status}
-                        onChange={(e) => handleUpdateStatus(r._id, e.target.value)}
-                      >
-                        <option value="PRESENT">PRESENT</option>
-                        <option value="ABSENT">ABSENT</option>
-                        <option value="LATE">LATE</option>
-                        <option value="EXCUSED">EXCUSED</option>
-                        <option value="ON_LEAVE">ON LEAVE</option>
-                      </select>
-                    </div>
+          <Card className="bg-slate-900/40 border border-slate-800">
+            <CardContent className="pt-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-slate-400 text-sm font-medium">Late Check-ins</p>
+                  <p className="text-3xl font-bold text-yellow-400 mt-2">
+                    {records.filter(r => r.status === "LATE").length}
+                  </p>
+                </div>
+                <div className="w-12 h-12 bg-yellow-500/10 rounded-xl flex items-center justify-center border border-yellow-500/20">
+                  <span className="text-yellow-400 text-lg font-bold">⏳</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-slate-900/40 border border-slate-800">
+            <CardContent className="pt-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-slate-400 text-sm font-medium">Proxy & Geofence Alerts</p>
+                  <p className={`text-3xl font-bold mt-2 ${failedAttempts.length > 0 ? "text-red-400 animate-pulse" : "text-slate-400"}`}>
+                    {failedAttempts.length}
+                  </p>
+                </div>
+                <div className={`w-12 h-12 rounded-xl flex items-center justify-center border ${failedAttempts.length > 0 ? "bg-red-500/20 border-red-500/30 text-red-400" : "bg-slate-800/40 border-slate-700 text-slate-500"}`}>
+                  <span className="text-lg font-bold">⚠️</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {selected && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Live Records Queue */}
+          <div className="lg:col-span-2">
+            <Card className="bg-slate-900/40 border border-slate-800">
+              <CardHeader className="border-b border-slate-800/60 pb-4">
+                <CardTitle className="flex items-center gap-2 text-slate-200">
+                  <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+                  Real-Time Attendance Feed ({records.length})
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-6">
+                {loading ? (
+                  <div className="text-center py-12">
+                    <div className="w-8 h-8 border-4 border-slate-700 border-t-cyan-500 rounded-full animate-spin mx-auto mb-3" />
+                    <p className="text-slate-400 text-sm">Fetching records...</p>
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                ) : records.length === 0 ? (
+                  <div className="text-center py-12 text-slate-500 italic">
+                    No successful check-ins yet. Waiting for students to scan...
+                  </div>
+                ) : (
+                  <div className="space-y-3 max-h-[500px] overflow-y-auto pr-2">
+                    {records.map((r) => {
+                      const studentName = r.student?.user
+                        ? `${r.student.user.firstName} ${r.student.user.lastName}`
+                        : (r.enrollment?.studentName || r.student?.rollNumber || r.student || "Unknown Student");
+                      const rollNumber = r.student?.rollNumber || "";
+
+                      return (
+                        <div
+                          key={r._id}
+                          className="flex items-center justify-between p-4 bg-slate-950/40 border border-slate-800/80 rounded-xl hover:border-slate-700 transition-all duration-300 animate-slide-in"
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-full bg-green-500/10 border border-green-500/20 flex items-center justify-center">
+                              <span className="text-green-400 text-xs">✓</span>
+                            </div>
+                            <div>
+                              <p className="font-semibold text-slate-200">
+                                {studentName} {rollNumber && <span className="text-xs text-cyan-400 font-mono ml-2">({rollNumber})</span>}
+                              </p>
+                              <p className="text-[10px] text-slate-500 mt-1">
+                                Verified via Face & GPS • {new Date(r.recordedAt).toLocaleTimeString()}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <select
+                              className={`px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 border focus:outline-none focus:border-cyan-500 cursor-pointer ${
+                                r.status === "PRESENT"
+                                  ? "text-green-400 border-green-500/30"
+                                  : r.status === "ABSENT"
+                                  ? "text-red-400 border-red-500/30"
+                                  : r.status === "LATE"
+                                  ? "text-yellow-400 border-yellow-500/30"
+                                  : "text-slate-300 border-slate-700"
+                              }`}
+                              value={r.status}
+                              onChange={(e) => handleUpdateStatus(r._id, e.target.value)}
+                            >
+                              <option value="PRESENT">PRESENT</option>
+                              <option value="ABSENT">ABSENT</option>
+                              <option value="LATE">LATE</option>
+                              <option value="EXCUSED">EXCUSED</option>
+                              <option value="ON_LEAVE">ON LEAVE</option>
+                            </select>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Proxy & Failure Alerts Feed */}
+          <div className="lg:col-span-1">
+            <Card className="bg-slate-900/40 border border-slate-800">
+              <CardHeader className="border-b border-red-900/20 pb-4">
+                <CardTitle className="flex items-center gap-2 text-red-400">
+                  <span>🚨</span> Proxy Detection &amp; Errors
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-6">
+                {failedAttempts.length === 0 ? (
+                  <div className="text-center py-12 text-slate-500 italic text-sm">
+                    No proxy attempts or location verification errors detected.
+                  </div>
+                ) : (
+                  <div className="space-y-3 max-h-[500px] overflow-y-auto pr-2">
+                    {failedAttempts.map((f, idx) => {
+                      const studentName = f.student?.user
+                        ? `${f.student.user.firstName} ${f.student.user.lastName}`
+                        : (f.student?.rollNumber || "Unknown Student");
+                      const rollNumber = f.student?.rollNumber || "";
+
+                      return (
+                        <div
+                          key={idx}
+                          className="p-4 bg-red-950/20 border border-red-900/30 rounded-xl hover:border-red-900/60 transition-all duration-300 animate-pulse"
+                        >
+                          <div className="flex items-start justify-between">
+                            <div>
+                              <p className="font-semibold text-red-200 text-sm">
+                                {studentName}
+                              </p>
+                              {rollNumber && (
+                                <p className="text-xs text-red-400/80 font-mono mt-0.5">
+                                  {rollNumber}
+                                </p>
+                              )}
+                            </div>
+                            <span className="px-1.5 py-0.5 bg-red-900/30 text-red-400 text-[10px] font-bold rounded">
+                              PROXY RISK
+                            </span>
+                          </div>
+                          <div className="mt-3 space-y-1.5 text-xs text-slate-400">
+                            {f.failureReasons?.map((reason, rIdx) => (
+                              <div key={rIdx} className="flex items-center gap-1.5 text-red-300/90">
+                                <span>•</span>
+                                <span>
+                                  {reason === "GPS_DISTANCE" && "GPS Coordinate Out of Bounds"}
+                                  {reason === "FACE_MATCH" && "Face Verification Unrecognized"}
+                                  {reason === "LIVENESS" && "Liveness Check Failed"}
+                                </span>
+                              </div>
+                            ))}
+                            {f.gps && (
+                              <p className="text-[10px] text-slate-500">
+                                Distance: {Math.round(f.gps.distanceMeters)}m from geofence boundary.
+                              </p>
+                            )}
+                          </div>
+                          <p className="text-[9px] text-slate-600 mt-2 text-right">
+                            {new Date(f.recordedAt).toLocaleTimeString()}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

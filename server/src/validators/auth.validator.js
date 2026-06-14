@@ -76,6 +76,11 @@ const validateBody = (schema) => (req, res, next) => {
   next();
 };
 
+const googleLoginSchema = Joi.object({
+  idToken: Joi.string().trim().required(),
+  ...deviceMetadataSchema
+});
+
 module.exports = {
   passwordSchema,
   loginSchema,
@@ -88,5 +93,6 @@ module.exports = {
   validateRefreshToken: validateBody(refreshTokenSchema),
   validateLogout: validateBody(logoutSchema),
   validatePasswordResetRequest: validateBody(passwordResetRequestSchema),
-  validatePasswordResetConfirm: validateBody(passwordResetConfirmSchema)
+  validatePasswordResetConfirm: validateBody(passwordResetConfirmSchema),
+  validateGoogleLogin: validateBody(googleLoginSchema)
 };

@@ -43,9 +43,9 @@ const departmentSchema = new mongoose.Schema(
       index: true
     },
     school: {
-      type: String,
-      trim: true,
-      maxlength: 160
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "School",
+      index: true
     },
     parentDepartment: {
       type: mongoose.Schema.Types.ObjectId,
