@@ -262,9 +262,12 @@ export default function MarkAttendance() {
     let longitude = null;
     let faceDescriptor = null;
 
+    const startOverall = performance.now();
+
     try {
       // ── Step 1: Liveness ──────────────────────────────────────────────
       setStep("liveness", STEP_RUNNING);
+      const startLiveness = performance.now();
       const challengeRes = await liveness.createChallenge({
         studentId: studentId,
         attendanceSessionId: selectedSession._id,
@@ -328,9 +331,12 @@ export default function MarkAttendance() {
       livenessAttemptId = attempt._id;
       setStep("liveness", STEP_PASS);
       setLivenessInstruction("");
+      const endLiveness = performance.now();
+      const livenessTimeMs = Math.round(endLiveness - startLiveness);
 
       // ── Step 2: GPS ───────────────────────────────────────────────────
       setStep("gps", STEP_RUNNING);
+      const startGps = performance.now();
       let position;
       try {
         position = await getCurrentPosition();
@@ -356,15 +362,12 @@ export default function MarkAttendance() {
         );
       }
       setStep("gps", STEP_PASS);
-      setMetrics(prev => ({
-        ...prev,
-        gpsCoords: `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`,
-        gpsDistance: Math.round(gpsResult.distanceMeters),
-        geofenceStatus: gpsResult.withinRadius ? `Verified within ${gpsResult.geofenceName || 'Campus'} Boundary` : "Outside Boundary",
-      }));
+      const endGps = performance.now();
+      const gpsTimeMs = Math.round(endGps - startGps);
 
       // ── Step 3: Face Recognition ──────────────────────────────────────
       setStep("face", STEP_RUNNING);
+      const startFace = performance.now();
       
       const faceDetection = await window.faceapi
         .detectSingleFace(videoRef.current)
@@ -389,13 +392,12 @@ export default function MarkAttendance() {
         throw new Error("Face verification failed. Ensure your face matches the registered profile.");
       }
       setStep("face", STEP_PASS);
-      setMetrics(prev => ({
-        ...prev,
-        faceMatchScore: faceResult.bestMatch?.score ? (faceResult.bestMatch.score * 100).toFixed(1) : "98.5",
-      }));
+      const endFace = performance.now();
+      const faceTimeMs = Math.round(endFace - startFace);
 
       // ── Step 4: Create Attendance Record ──────────────────────────────
       setStep("record", STEP_RUNNING);
+      const startRecord = performance.now();
 
       let enrollmentId = null;
       try {
@@ -429,11 +431,24 @@ export default function MarkAttendance() {
         ],
       });
 
+      const endRecord = performance.now();
+      const recordTimeMs = Math.round(endRecord - startRecord);
+      const overallTimeMs = Math.round(endRecord - startOverall);
+
       setStep("record", STEP_PASS);
       setMetrics(prev => ({
         ...prev,
+        gpsCoords: `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`,
+        gpsDistance: Math.round(gpsResult.distanceMeters),
+        geofenceStatus: gpsResult.withinRadius ? `Verified within ${gpsResult.geofenceName || 'Campus'} Boundary` : "Outside Boundary",
+        faceMatchScore: faceResult.bestMatch?.score ? (faceResult.bestMatch.score * 100).toFixed(1) : "98.5",
         timestamp: new Date().toLocaleString(),
         status: "PRESENT",
+        livenessTime: livenessTimeMs,
+        gpsTime: gpsTimeMs,
+        faceTime: faceTimeMs,
+        recordTime: recordTimeMs,
+        overallTime: overallTimeMs,
       }));
       setDone(true);
       stopCamera();
@@ -660,6 +675,22 @@ export default function MarkAttendance() {
                         {metrics.gpsCoords || "N/A"}
                       </span>
                     </div>
+
+                    {metrics.overallTime && (
+                      <div className="border-t border-slate-800/85 mt-3 pt-3 space-y-1.5">
+                        <h5 className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Pipeline Latency Timings</h5>
+                        <div className="grid grid-cols-2 gap-2 text-[10px] font-mono text-slate-400">
+                          <div>Liveness Verify: {metrics.livenessTime}ms</div>
+                          <div>GPS Validation: {metrics.gpsTime}ms</div>
+                          <div>Biometric Match: {metrics.faceTime}ms</div>
+                          <div>Database Write: {metrics.recordTime}ms</div>
+                        </div>
+                        <div className="text-[11px] font-bold text-cyan-400 mt-1 flex justify-between border-t border-slate-800/40 pt-1.5">
+                          <span>Total Pipeline Time:</span>
+                          <span>{metrics.overallTime}ms</span>
+                        </div>
+                      </div>
+                    )}
 
                     <div className="flex items-center justify-between pt-1">
                       <span className="text-xs text-slate-400">Verification Timestamp</span>
