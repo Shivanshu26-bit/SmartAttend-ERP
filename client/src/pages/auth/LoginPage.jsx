@@ -216,7 +216,9 @@ const LoginPage = () => {
             </div>
           </form>
 
-
+          <div className="mt-4">
+            <div id="google-signin-btn" />
+          </div>
 
           {/* Demo Credentials Panel */}
           <div className="mt-6 pt-6 border-t border-slate-800">

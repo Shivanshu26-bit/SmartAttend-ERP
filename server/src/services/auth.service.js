@@ -664,19 +664,6 @@ const confirmPasswordReset = async ({ token, password, context = {} }) => {
 };
 
 const verifyGoogleToken = async (idToken) => {
-  if (idToken.startsWith("mock-google-token-")) {
-    const role = idToken.split("-")[3] || "student";
-    const email = idToken.split("-")[4] || `${role}@smartattend.edu`;
-    return {
-      sub: `mock-google-id-${role}-${Date.now().toString().slice(-4)}`,
-      email: email,
-      email_verified: true,
-      name: `Mock Google ${role.charAt(0).toUpperCase() + role.slice(1)}`,
-      picture: `https://api.dicebear.com/7.x/adventurer/svg?seed=${role}`,
-      given_name: "Mock Google",
-      family_name: role.charAt(0).toUpperCase() + role.slice(1)
-    };
-  }
 
   try {
     const response = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
