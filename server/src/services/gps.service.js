@@ -112,27 +112,24 @@ const verifyStudentLocation = async ({
   facultyId,
   attendanceSessionId,
 }) => {
-  if (studentId) {
-    const student = await Student.findOne({
-      _id: studentId,
-      isDeleted: { $ne: true },
-    }).lean();
-    if (!student) {
-      throw ApiError.notFound("Student not found", { studentId });
-    }
+  const [student, sessionObj] = await Promise.all([
+    studentId
+      ? Student.findOne({ _id: studentId, isDeleted: { $ne: true } }).lean()
+      : Promise.resolve(null),
+    attendanceSessionId
+      ? AttendanceSession.findOne({ _id: attendanceSessionId, isDeleted: { $ne: true } }).lean()
+      : Promise.resolve(null)
+  ]);
+
+  if (studentId && !student) {
+    throw ApiError.notFound("Student not found", { studentId });
   }
 
-  if (attendanceSessionId) {
-    const sessionObj = await AttendanceSession.findOne({
-      _id: attendanceSessionId,
-      isDeleted: { $ne: true },
-    }).lean();
-    if (sessionObj) {
-      if (sessionObj.timetableEntry) {
-        timetableId = sessionObj.timetableEntry;
-      } else {
-        facultyId = sessionObj.faculty;
-      }
+  if (sessionObj) {
+    if (sessionObj.timetableEntry) {
+      timetableId = sessionObj.timetableEntry;
+    } else {
+      facultyId = sessionObj.faculty;
     }
   }
 
