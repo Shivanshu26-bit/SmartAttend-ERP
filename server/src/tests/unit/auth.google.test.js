@@ -55,6 +55,15 @@ describe('Google Authentication Service', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        email: 'google-user@smartattend.edu',
+        sub: 'google-sub-id',
+        picture: 'http://avatar.com/pic.png',
+        aud: ''
+      })
+    });
   });
 
   it('should authenticate an existing Google user by googleId', async () => {

@@ -1,5 +1,6 @@
 const faceService = require("../services/faceRecognition.service");
 const ApiResponse = require("../utils/ApiResponse");
+const ApiError = require("../utils/ApiError");
 
 const listFaceProfiles = async (req, res, next) => {
   try {
@@ -35,6 +36,13 @@ const getFaceProfileById = async (req, res, next) => {
 
 const createFaceEnrollment = async (req, res, next) => {
   try {
+    if (req.user && req.user.role === "STUDENT") {
+      if (req.user.studentProfile) {
+        req.body.studentId = req.user.studentProfile.toString();
+      } else {
+        throw ApiError.forbidden("No student profile linked to this user account");
+      }
+    }
     const enrollment = await faceService.createFaceEnrollment(
       req.body,
       req.user?.id,
@@ -60,6 +68,13 @@ const getFaceEnrollmentById = async (req, res, next) => {
 
 const matchFace = async (req, res, next) => {
   try {
+    if (req.user && req.user.role === "STUDENT") {
+      if (req.user.studentProfile) {
+        req.body.studentId = req.user.studentProfile.toString();
+      } else {
+        throw ApiError.forbidden("No student profile linked to this user account");
+      }
+    }
     const result = await faceService.matchFaceDescriptor(req.body);
     ApiResponse.ok(res, result, "Face match completed successfully");
   } catch (error) {
@@ -69,6 +84,13 @@ const matchFace = async (req, res, next) => {
 
 const validateAttendance = async (req, res, next) => {
   try {
+    if (req.user && req.user.role === "STUDENT") {
+      if (req.user.studentProfile) {
+        req.body.studentId = req.user.studentProfile.toString();
+      } else {
+        throw ApiError.forbidden("No student profile linked to this user account");
+      }
+    }
     const result = await faceService.validateAttendance(req.body);
     ApiResponse.ok(res, result, "Attendance validation completed successfully");
   } catch (error) {
