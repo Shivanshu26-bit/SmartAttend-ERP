@@ -29,16 +29,20 @@ const listAttendanceQuerySchema = Joi.object({
 
 const verificationPayloadSchema = Joi.object({
   descriptor: Joi.array()
-    .items(Joi.number().min(0).max(1))
+    .items(Joi.number().min(-1).max(1))
     .length(FACE_DESCRIPTOR_LENGTH)
-    .required(),
+    .optional(),
+  image: Joi.string().trim().allow(null, ""),
+  imageBase64: Joi.string().trim().allow(null, ""),
   latitude: Joi.number().min(-90).max(90).required(),
   longitude: Joi.number().min(-180).max(180).required(),
   geofenceId: objectId.allow(null),
   timetableId: objectId.allow(null),
   facultyId: objectId.allow(null),
   livenessAttemptId: objectId.required(),
-}).required();
+})
+  .or("descriptor", "image", "imageBase64")
+  .required();
 
 const attendanceRecordSchema = Joi.object({
   enrollment: objectId.allow(null),

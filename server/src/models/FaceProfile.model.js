@@ -31,7 +31,6 @@ const faceProfileSchema = new mongoose.Schema(
       {
         type: String,
         trim: true,
-        maxlength: 2048,
       },
     ],
     active: {

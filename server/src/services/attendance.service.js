@@ -191,6 +191,7 @@ const buildVerificationResult = async ({ session, studentId, record }) => {
 
   const faceMatch = await FaceRecognitionService.matchFaceDescriptor({
     descriptor: verification.descriptor,
+    image: verification.image,
     studentId,
   });
 

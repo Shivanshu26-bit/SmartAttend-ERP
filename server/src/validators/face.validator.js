@@ -12,8 +12,7 @@ const OWNER_MODELS = ["Student", "Faculty"];
 
 const descriptorSchema = Joi.array()
   .items(Joi.number().required())
-  .length(FACE_DESCRIPTOR_LENGTH)
-  .required();
+  .length(FACE_DESCRIPTOR_LENGTH);
 
 const idParamSchema = Joi.object({
   id: objectId.required(),
@@ -36,7 +35,7 @@ const createFaceProfileSchema = Joi.object({
     .valid(...OWNER_MODELS)
     .required(),
   ownerId: objectId.required(),
-  descriptor: descriptorSchema,
+  descriptor: descriptorSchema.required(),
   images: Joi.array().items(Joi.string().trim().max(10 * 1024 * 1024)).allow(null),
   active: Joi.boolean().default(true),
   metadata: Joi.object()
@@ -48,18 +47,21 @@ const createFaceEnrollmentSchema = Joi.object({
   studentId: objectId.required(),
   profileId: objectId.allow(null),
   descriptor: descriptorSchema.allow(null),
+  image: Joi.string().trim().allow(null, ""),
+  imageBase64: Joi.string().trim().allow(null, ""),
   images: Joi.array().items(Joi.string().trim().max(10 * 1024 * 1024)).allow(null),
   autoEnroll: Joi.boolean().default(true),
   metadata: Joi.object()
     .pattern(Joi.string().trim().min(1), Joi.any())
     .allow(null),
 })
-  .or("profileId", "descriptor")
+  .or("profileId", "descriptor", "image", "imageBase64", "images")
   .required();
 
 const matchFaceSchema = Joi.object({
   descriptor: descriptorSchema.optional(),
   studentId: objectId.allow(null),
+  image: Joi.string().trim().allow(null, ""),
   imageBase64: Joi.string().trim().allow(null, ""),
 }).required();
 

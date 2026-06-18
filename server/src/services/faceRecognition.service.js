@@ -1,4 +1,8 @@
 const { randomUUID } = require("crypto");
+const path = require("path");
+const tf = require("@tensorflow/tfjs");
+const faceapi = require("@vladmandic/face-api/dist/face-api.node-wasm.js");
+const jpeg = require("jpeg-js");
 const FaceProfileRepository = require("../repositories/faceProfile.repository");
 const FaceEnrollmentRepository = require("../repositories/faceEnrollment.repository");
 const gpsService = require("../services/gps.service");
@@ -10,6 +14,57 @@ const {
 } = require("../utils/faceDescriptor");
 
 const ATTENDANCE_MATCH_THRESHOLD = 0.82;
+
+let modelsLoadedPromise = null;
+
+const ensureModelsLoaded = () => {
+  if (!modelsLoadedPromise) {
+    modelsLoadedPromise = (async () => {
+      await tf.ready();
+      const modelsPath = path.resolve(__dirname, "../../../client/public/models");
+      await faceapi.nets.ssdMobilenetv1.loadFromDisk(modelsPath);
+      await faceapi.nets.faceLandmark68Net.loadFromDisk(modelsPath);
+      await faceapi.nets.faceRecognitionNet.loadFromDisk(modelsPath);
+    })();
+  }
+  return modelsLoadedPromise;
+};
+
+const generateDescriptorFromBase64 = async (base64Str) => {
+  await ensureModelsLoaded();
+  let tensor = null;
+  try {
+    const pureBase64 = base64Str.replace(/^data:image\/(png|jpeg|jpg);base64,/, "");
+    const buffer = Buffer.from(pureBase64, "base64");
+    const rawImageData = jpeg.decode(buffer, { formatAsRGBA: true });
+    
+    tensor = tf.tensor3d(
+      rawImageData.data,
+      [rawImageData.height, rawImageData.width, 4],
+      "int32",
+    );
+    const rgbTensor = tensor.slice([0, 0, 0], [-1, -1, 3]);
+    tensor.dispose();
+    tensor = rgbTensor;
+
+    const detection = await faceapi
+      .detectSingleFace(tensor)
+      .withFaceLandmarks()
+      .withFaceDescriptor();
+
+    if (!detection) {
+      throw ApiError.badRequest("No face detected in the image.");
+    }
+    return Array.from(detection.descriptor);
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    throw ApiError.badRequest("Failed to process image: " + err.message);
+  } finally {
+    if (tensor) {
+      tensor.dispose();
+    }
+  }
+};
 
 const normalizePaginationOptions = (query) => ({
   page: Number(query.page) || 1,
@@ -86,15 +141,26 @@ const createFaceEnrollment = async (payload, requestedBy) => {
   }
 
   if (!profile) {
-    if (!payload.descriptor) {
+    let descriptor = payload.descriptor;
+    if (!descriptor) {
+      const img = payload.image || payload.imageBase64;
+      if (img) {
+        descriptor = await generateDescriptorFromBase64(img);
+      } else if (payload.images && payload.images.length > 0) {
+        descriptor = await generateDescriptorFromBase64(payload.images[0]);
+      }
+    }
+
+    if (!descriptor) {
       throw ApiError.badRequest(
-        "Descriptor is required when profileId is not provided.",
+        "Descriptor or raw image is required when profileId is not provided.",
       );
     }
+
     profile = await createFaceProfile({
       ownerModel: "Student",
       ownerId: payload.studentId,
-      descriptor: payload.descriptor,
+      descriptor: descriptor,
       images: payload.images,
       metadata: payload.metadata,
       active: true,
@@ -118,8 +184,13 @@ const getFaceEnrollmentById = async (id) => {
   return FaceEnrollmentRepository.requireById(id, { lean: true });
 };
 
-const findBestProfileMatch = async ({ descriptor, studentId }) => {
+const findBestProfileMatch = async ({ descriptor, studentId, image, imageBase64 }) => {
   let activeDescriptor = descriptor;
+  const img = image || imageBase64;
+  if (!activeDescriptor && img) {
+    activeDescriptor = await generateDescriptorFromBase64(img);
+  }
+
   if (!activeDescriptor && studentId) {
     const profile = await FaceProfileRepository.findOne({
       ownerModel: "Student",
@@ -132,7 +203,7 @@ const findBestProfileMatch = async ({ descriptor, studentId }) => {
   }
 
   if (!activeDescriptor) {
-    throw ApiError.badRequest("Face descriptor is required.");
+    throw ApiError.badRequest("Face descriptor or image is required.");
   }
 
   validateDescriptor(activeDescriptor, env.attendance.faceDescriptorDimensions);
@@ -167,8 +238,8 @@ const findBestProfileMatch = async ({ descriptor, studentId }) => {
   return bestMatch;
 };
 
-const matchFaceDescriptor = async ({ descriptor, studentId }) => {
-  const bestMatch = await findBestProfileMatch({ descriptor, studentId });
+const matchFaceDescriptor = async ({ descriptor, studentId, image, imageBase64 }) => {
+  const bestMatch = await findBestProfileMatch({ descriptor, studentId, image, imageBase64 });
   return {
     bestMatch,
     isMatch: bestMatch.score >= env.attendance.faceMatchThreshold,
@@ -181,6 +252,8 @@ const validateAttendance = async (payload) => {
   const faceMatch = await findBestProfileMatch({
     descriptor: payload.descriptor,
     studentId: payload.studentId,
+    image: payload.image,
+    imageBase64: payload.imageBase64,
   });
 
   if (faceMatch.score < ATTENDANCE_MATCH_THRESHOLD) {
@@ -221,4 +294,6 @@ module.exports = {
   getFaceEnrollmentById,
   matchFaceDescriptor,
   validateAttendance,
+  generateDescriptorFromBase64,
 };
+

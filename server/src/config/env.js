@@ -149,7 +149,7 @@ const schema = Joi.object({
     .falsy("false", "0", "no", "off")
     .default(true),
 
-  FACE_MATCH_THRESHOLD: Joi.number().min(0).max(1).default(0.58),
+  FACE_MATCH_THRESHOLD: Joi.number().min(0).max(1).default(0.82),
   FACE_DESCRIPTOR_DIMENSIONS: Joi.number()
     .integer()
     .min(64)
