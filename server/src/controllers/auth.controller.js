@@ -142,6 +142,23 @@ const requestEmailVerification = async (req, res, next) => {
   }
 };
 
+const register = async (req, res, next) => {
+  try {
+    const result = await authService.registerStudent({
+      email: req.body.email,
+      password: req.body.password,
+      firstName: req.body.firstName,
+      lastName: req.body.lastName,
+      rollNumber: req.body.rollNumber,
+      phone: req.body.phone,
+      context: getClientContext(req)
+    });
+    ApiResponse.created(res, result, "Student registered successfully");
+  } catch (error) {
+    next(error);
+  }
+};
+
 const confirmEmailVerification = async (req, res, next) => {
   try {
     const { token } = req.body;
@@ -163,5 +180,6 @@ module.exports = {
   confirmPasswordReset,
   changePassword,
   requestEmailVerification,
-  confirmEmailVerification
+  confirmEmailVerification,
+  register
 };

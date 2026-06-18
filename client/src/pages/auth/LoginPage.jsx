@@ -220,6 +220,20 @@ const LoginPage = () => {
             <div id="google-signin-btn" />
           </div>
 
+          <div className="text-center mt-4 text-sm">
+            <span className="text-slate-400">Don't have an account? </span>
+            <button
+              type="button"
+              onClick={() => {
+                clearError();
+                navigate("/register");
+              }}
+              className="text-cyan-400 hover:text-cyan-300 font-medium transition-colors"
+            >
+              Sign Up
+            </button>
+          </div>
+
           {/* Demo Credentials Panel */}
           <div className="mt-6 pt-6 border-t border-slate-800">
             <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3 text-center">

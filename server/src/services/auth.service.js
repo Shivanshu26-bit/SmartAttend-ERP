@@ -946,6 +946,79 @@ const confirmEmailVerification = async ({ token, context = {} }) => {
   return { verified: true };
 };
 
+const registerStudent = async ({ email, password, firstName, lastName, rollNumber, phone, context = {} }) => {
+  const normalizedEmail = User.normalizeEmail(email);
+  const existing = await User.findOne({ email: normalizedEmail, isDeleted: false });
+  if (existing) {
+    throw ApiError.badRequest("Email already exists");
+  }
+
+  const Student = require("../models/Student.model");
+  const School = require("../models/School.model");
+  const Department = require("../models/Department.model");
+  const Program = require("../models/Program.model");
+
+  const normalizedRoll = String(rollNumber || "").trim().toUpperCase();
+  if (!normalizedRoll) {
+    throw ApiError.badRequest("Roll number is required");
+  }
+  const existingRoll = await Student.findOne({ rollNumber: normalizedRoll, isDeleted: false });
+  if (existingRoll) {
+    throw ApiError.badRequest("Roll number already registered");
+  }
+
+  // Create user
+  const user = await User.create({
+    email: normalizedEmail,
+    passwordHash: password,
+    firstName,
+    lastName,
+    phone,
+    role: ROLES.STUDENT,
+    status: User.statuses.ACTIVE,
+  });
+
+  const dept = await Department.findOne({ code: "CSE", isDeleted: false }) || await Department.findOne({ isDeleted: false });
+  const school = await School.findOne({ isDeleted: false });
+  const program = await Program.findOne({ isDeleted: false });
+
+  if (!dept || !school || !program) {
+    throw ApiError.badRequest("University academic structure (School/Department/Program) is not initialized.");
+  }
+
+  const studentProfile = await Student.create({
+    user: user._id,
+    rollNumber: normalizedRoll,
+    registrationNumber: `REG-${normalizedRoll}`,
+    school: school._id,
+    department: dept._id,
+    program: program._id,
+    batchYear: new Date().getFullYear(),
+    currentSemester: 1,
+    section: "A",
+    status: "ACTIVE"
+  });
+
+  user.studentProfile = studentProfile._id;
+  await user.save();
+
+  await audit({
+    actor: user._id,
+    actorRole: user.role,
+    actorEmail: user.email,
+    action: "auth.register",
+    entityType: "User",
+    entityId: user._id,
+    status: "SUCCESS",
+    requestId: context.requestId,
+    ipAddress: getClientIp(context),
+    userAgent: context.userAgent,
+    message: "Student self-registered successfully"
+  });
+
+  return { success: true, userId: user._id };
+};
+
 module.exports = {
   ROLES,
   loginWithGoogle,
@@ -957,5 +1030,6 @@ module.exports = {
   confirmPasswordReset,
   changePassword,
   requestEmailVerification,
-  confirmEmailVerification
+  confirmEmailVerification,
+  registerStudent
 };

@@ -9,12 +9,14 @@ const {
   validateLogout,
   validatePasswordResetRequest,
   validatePasswordResetConfirm,
-  validateGoogleLogin
+  validateGoogleLogin,
+  validateRegister
 } = require("../validators/auth.validator");
 
 const router = express.Router();
 
 router.post("/login", validateLogin, authController.login);
+router.post("/register", validateRegister, authController.register);
 router.post("/google", validateGoogleLogin, authController.googleLogin);
 router.post("/refresh-token", validateRefreshToken, authController.refreshToken);
 router.post("/logout", optionalAuthenticate, validateLogout, authController.logout);

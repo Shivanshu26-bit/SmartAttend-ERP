@@ -81,6 +81,16 @@ const googleLoginSchema = Joi.object({
   ...deviceMetadataSchema
 });
 
+const registerSchema = Joi.object({
+  email: Joi.string().trim().lowercase().email().max(254).required(),
+  password: passwordSchema,
+  firstName: Joi.string().trim().min(1).max(80).required(),
+  lastName: Joi.string().trim().min(1).max(80).required(),
+  rollNumber: Joi.string().trim().uppercase().pattern(/^[A-Z0-9-]+$/).max(40).required(),
+  phone: Joi.string().trim().max(20).optional().allow(""),
+  ...deviceMetadataSchema
+});
+
 module.exports = {
   passwordSchema,
   loginSchema,
@@ -94,5 +104,6 @@ module.exports = {
   validateLogout: validateBody(logoutSchema),
   validatePasswordResetRequest: validateBody(passwordResetRequestSchema),
   validatePasswordResetConfirm: validateBody(passwordResetConfirmSchema),
-  validateGoogleLogin: validateBody(googleLoginSchema)
+  validateGoogleLogin: validateBody(googleLoginSchema),
+  validateRegister: validateBody(registerSchema)
 };

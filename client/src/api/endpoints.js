@@ -3,6 +3,7 @@ import apiClient from "./client";
 // Auth endpoints
 export const auth = {
   login: (credentials) => apiClient.post("/auth/login", credentials),
+  register: (data) => apiClient.post("/auth/register", data),
   loginWithGoogle: (idToken) => apiClient.post("/auth/google", { idToken }),
   logout: (data) => apiClient.post("/auth/logout", data),
   refreshToken: (refreshToken) =>

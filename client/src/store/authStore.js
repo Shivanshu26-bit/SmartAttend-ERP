@@ -47,6 +47,22 @@ const useAuthStore = create((set, get) => ({
     }
   },
 
+  register: async (studentData) => {
+    set({ isLoading: true, error: null });
+    try {
+      await auth.register(studentData);
+      set({ isLoading: false });
+      return { success: true };
+    } catch (error) {
+      const message = error.response?.data?.message || "Registration failed";
+      set({
+        error: message,
+        isLoading: false,
+      });
+      return { success: false, error: message };
+    }
+  },
+
   loginWithGoogle: async (idToken) => {
     set({ isLoading: true, error: null });
     try {
