@@ -141,6 +141,17 @@ const createFaceEnrollment = async (payload, requestedBy) => {
   }
 
   if (!profile) {
+    const existingProfile = await FaceProfileRepository.findOne({
+      ownerModel: "Student",
+      ownerId: payload.studentId,
+      active: true,
+    });
+    if (existingProfile) {
+      throw ApiError.badRequest(
+        "A face profile is already registered for this student."
+      );
+    }
+
     let descriptor = payload.descriptor;
     if (!descriptor) {
       const img = payload.image || payload.imageBase64;
