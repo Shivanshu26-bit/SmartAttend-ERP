@@ -110,6 +110,9 @@ export default function MarkAttendance() {
     record: STEP_IDLE,
   });
 
+  const [attendanceAlreadyMarked, setAttendanceAlreadyMarked] = useState(false);
+  const [checkingAttendance, setCheckingAttendance] = useState(false);
+
   // Camera state
   const [cameraReady, setCameraReady] = useState(false);
   const [cameraError, setCameraError] = useState(null);
@@ -210,7 +213,31 @@ export default function MarkAttendance() {
     setDone(false);
     setPipelineError(null);
     setLivenessInstruction("");
+    setAttendanceAlreadyMarked(false);
     setSteps({ liveness: STEP_IDLE, gps: STEP_IDLE, face: STEP_IDLE, record: STEP_IDLE });
+  };
+
+  const checkExistingAttendance = async (sessionItem) => {
+    if (!sessionItem) return;
+    const studentId = user?.studentProfile?._id || user?.studentProfile;
+    if (!studentId) return;
+
+    setCheckingAttendance(true);
+    setAttendanceAlreadyMarked(false);
+    try {
+      const res = await attendance.listRecords({
+        student: studentId,
+        sessionId: sessionItem._id,
+        limit: 1
+      });
+      if (res.data?.data && res.data.data.length > 0) {
+        setAttendanceAlreadyMarked(true);
+      }
+    } catch (err) {
+      console.error("Failed to check if attendance is marked:", err);
+    } finally {
+      setCheckingAttendance(false);
+    }
   };
 
   const runPipeline = async () => {
@@ -461,6 +488,7 @@ export default function MarkAttendance() {
                   onClick={() => {
                     setSelectedSession(s);
                     reset();
+                    checkExistingAttendance(s);
                   }}
                   className={`w-full text-left p-4 rounded-lg border transition-all ${selectedSession?._id === s._id
                       ? "border-cyan-500 bg-cyan-600/10"
@@ -653,6 +681,21 @@ export default function MarkAttendance() {
                 </div>
               ) : (
                 <div className="flex flex-col gap-4">
+                  {checkingAttendance && (
+                    <Alert type="info">
+                      <div className="flex items-center gap-2">
+                        <Loader2 className="w-4 h-4 animate-spin text-cyan-400" />
+                        <span>Checking database for existing attendance records...</span>
+                      </div>
+                    </Alert>
+                  )}
+
+                  {attendanceAlreadyMarked && (
+                    <Alert type="success">
+                      🎉 <strong>Attendance Record Confirmed:</strong> You have already marked attendance for this session. Dual check-ins are locked for duplicate protection.
+                    </Alert>
+                  )}
+
                   {pipelineError && (
                     <div className="bg-red-950/30 border border-red-900/40 rounded-xl p-5 text-left mb-2">
                       <div className="flex items-start gap-3">
@@ -674,24 +717,26 @@ export default function MarkAttendance() {
                   )}
 
                   <div className="flex gap-3">
-                    <Button
-                      variant="primary"
-                      onClick={runPipeline}
-                      disabled={busy || !cameraReady}
-                      className="gap-2 flex-1"
-                    >
-                      {busy ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          Running Verification Pipeline...
-                        </>
-                      ) : (
-                        <>
-                          <ShieldCheck className="w-4 h-4" />
-                          Verify &amp; Mark Attendance
-                        </>
-                      )}
-                    </Button>
+                    {!attendanceAlreadyMarked && (
+                      <Button
+                        variant="primary"
+                        onClick={runPipeline}
+                        disabled={busy || !cameraReady || checkingAttendance}
+                        className="gap-2 flex-1"
+                      >
+                        {busy ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            Running Verification Pipeline...
+                          </>
+                        ) : (
+                          <>
+                            <ShieldCheck className="w-4 h-4" />
+                            Verify &amp; Mark Attendance
+                          </>
+                        )}
+                      </Button>
+                    )}
                     {(pipelineError || Object.values(steps).some((s) => s === STEP_FAIL)) && (
                       <Button variant="secondary" onClick={reset}>
                         Retry
