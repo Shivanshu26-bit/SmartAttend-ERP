@@ -1,8 +1,8 @@
 {
-  "name": "smartattend-erp-client",
+  "name": "smart-attendance-system-client",
   "version": "1.0.0",
   "type": "module",
-  "description": "SmartAttend ERP Client - React + Vite + Tailwind CSS",
+  "description": "Smart Attendance System Client - React + Vite",
   "main": "src/main.jsx",
   "scripts": {
     "dev": "vite",

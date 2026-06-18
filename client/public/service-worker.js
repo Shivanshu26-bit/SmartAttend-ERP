@@ -1,4 +1,4 @@
-const CACHE_NAME = "smartattend-v1";
+const CACHE_NAME = "smart-attendance-v1";
 const ASSETS = [
   "/",
   "/index.html",
@@ -23,7 +23,7 @@ self.addEventListener("fetch", (e) => {
 });
 
 self.addEventListener("push", (e) => {
-  const data = e.data ? e.data.json() : { title: "SmartAttend Notification", body: "Check your portal." };
+  const data = e.data ? e.data.json() : { title: "Smart Attendance Notification", body: "Check your portal." };
   e.waitUntil(
     self.registration.showNotification(data.title, {
       body: data.body,

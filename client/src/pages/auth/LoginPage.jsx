@@ -16,7 +16,6 @@ const DEMO_ACCOUNTS = [
   { role: "Admin", email: "admin@smartattend.edu", password: "Admin@123456", color: "cyan" },
   { role: "Faculty", email: "faculty1@smartattend.edu", password: "Faculty@123456", color: "green" },
   { role: "Student", email: "student1@smartattend.edu", password: "Student@123456", color: "violet" },
-  { role: "Parent", email: "parent@smartattend.edu", password: "Parent@123456", color: "amber" },
 ];
 
 const colorClasses = {
@@ -121,7 +120,7 @@ const LoginPage = () => {
       <Card className="w-full">
         <CardHeader>
           <CardTitle>Welcome Back</CardTitle>
-          <CardDescription>Sign in to your SmartAttend account</CardDescription>
+          <CardDescription>Sign in to your Smart Attendance System account</CardDescription>
         </CardHeader>
         <CardContent>
           {error && (

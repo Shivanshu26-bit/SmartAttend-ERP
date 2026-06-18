@@ -1,8 +1,8 @@
 {
-  "name": "smartattend-erp-server",
+  "name": "smart-attendance-system-server",
   "version": "1.0.0",
   "private": true,
-  "description": "SmartAttend ERP backend API server.",
+  "description": "Smart Attendance System backend API server.",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
@@ -14,9 +14,13 @@
     "npm": ">=10.0.0"
   },
   "dependencies": {
+    "@tensorflow/tfjs": "^4.22.0",
+    "@tensorflow/tfjs-backend-wasm": "^4.22.0",
+    "@vladmandic/face-api": "^1.7.15",
     "bcryptjs": "^3.0.3",
     "dotenv": "^17.4.2",
     "joi": "^18.2.1",
+    "jpeg-js": "^0.4.4",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.6.3",
     "nodemailer": "^8.0.10",

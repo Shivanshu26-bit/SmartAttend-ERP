@@ -34,18 +34,6 @@ const AdminDashboard = () => {
       color: "green",
     },
     {
-      label: "Total Courses",
-      value: stats.totalCourses,
-      icon: BarChart3,
-      color: "blue",
-    },
-    {
-      label: "Departments",
-      value: stats.totalDepartments,
-      icon: Building2,
-      color: "purple",
-    },
-    {
       label: "Active Sessions",
       value: stats.activeSessions,
       icon: Clock,

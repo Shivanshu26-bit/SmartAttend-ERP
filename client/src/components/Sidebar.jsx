@@ -1,118 +1,40 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
-import { X, BarChart3, Users, BookOpen, Clock, LogOut, Building2, GraduationCap, UserCog, Calendar, ShieldAlert, User, Bell, Settings, FileText } from "lucide-react";
+import { X, BarChart3, Users, BookOpen, Clock, LogOut, Building2, GraduationCap, UserCog, Calendar, ShieldAlert, User, Bell, Settings, FileText, Camera } from "lucide-react";
 import useAuthStore from "../store/authStore";
 
 const NAV_SECTIONS = {
   student: [
     {
-      heading: "Academics",
+      heading: "Attendance Core",
       links: [
         { path: "/student/dashboard", icon: BarChart3, label: "Dashboard" },
-        { path: "/student/attendance", icon: Clock, label: "Attendance" },
-        { path: "/student/courses", icon: BookOpen, label: "My Courses" },
-        { path: "/student/timetable", icon: Calendar, label: "Class Schedule" },
-        { path: "/student/results", icon: GraduationCap, label: "My Results" },
-      ],
-    },
-    {
-      heading: "Services",
-      links: [
-        { path: "/student/od-requests", icon: Calendar, label: "Leave & OD Requests" },
-        { path: "/student/documents", icon: FileText, label: "Document Vault" },
-        { path: "/student/placement-drives", icon: BookOpen, label: "Placement Portal" },
-        { path: "/student/fee-portal", icon: FileText, label: "Fee Portal" },
-        { path: "/student/calendar", icon: Calendar, label: "Academic Calendar" },
-      ],
-    },
-    {
-      heading: "Account",
-      links: [
-        { path: "/student/notifications", icon: Bell, label: "Notifications" },
-        { path: "/student/profile", icon: User, label: "My Profile" },
+        { path: "/student/enroll-face", icon: Camera, label: "Face Enrollment" },
+        { path: "/student/mark", icon: Clock, label: "Mark Attendance" },
+        { path: "/student/attendance", icon: Clock, label: "Attendance History" },
       ],
     },
   ],
   faculty: [
     {
-      heading: "Teaching",
+      heading: "Attendance Core",
       links: [
         { path: "/faculty/dashboard", icon: BarChart3, label: "Dashboard" },
         { path: "/faculty/sessions", icon: Clock, label: "Attendance Sessions" },
-        { path: "/faculty/courses", icon: BookOpen, label: "My Courses" },
-        { path: "/faculty/timetable", icon: Calendar, label: "Class Schedule" },
-        { path: "/faculty/marks", icon: BookOpen, label: "Internal Marks" },
-      ],
-    },
-    {
-      heading: "Management",
-      links: [
-        { path: "/faculty/students", icon: Users, label: "My Students" },
-        { path: "/faculty/od-requests", icon: Calendar, label: "Leave Approvals" },
-        { path: "/faculty/calendar", icon: Calendar, label: "Academic Calendar" },
-      ],
-    },
-    {
-      heading: "Account",
-      links: [
-        { path: "/faculty/notifications", icon: Bell, label: "Notifications" },
-        { path: "/faculty/profile", icon: User, label: "Profile & Settings" },
+        { path: "/faculty/attendance-monitor", icon: Clock, label: "Attendance Monitor" },
+        { path: "/faculty/reports", icon: FileText, label: "Attendance Reports" },
       ],
     },
   ],
   admin: [
     {
-      heading: "Overview",
+      heading: "Attendance Admin",
       links: [
         { path: "/admin/dashboard", icon: BarChart3, label: "Dashboard" },
-        { path: "/admin/analytics", icon: BarChart3, label: "Analytics" },
-        { path: "/admin/proxy-detection", icon: ShieldAlert, label: "Proxy Detection" },
-        { path: "/admin/reports", icon: Clock, label: "Reports" },
-        { path: "/admin/audit-logs", icon: ShieldAlert, label: "Audit Logs" },
-      ],
-    },
-    {
-      heading: "Academic Admin",
-      links: [
-        { path: "/admin/departments", icon: Building2, label: "Departments" },
-        { path: "/admin/courses", icon: BookOpen, label: "Courses" },
-        { path: "/admin/allocations", icon: BookOpen, label: "Course Allocations" },
-        { path: "/admin/timetable", icon: Clock, label: "Timetables" },
-        { path: "/admin/calendar", icon: Calendar, label: "Academic Calendar" },
-        { path: "/admin/od-management", icon: Calendar, label: "Leave Management" },
-      ],
-    },
-    {
-      heading: "Users",
-      links: [
-        { path: "/admin/users", icon: UserCog, label: "All Users" },
-        { path: "/admin/faculties", icon: Users, label: "Faculty Profiles" },
+        { path: "/admin/users", icon: UserCog, label: "Manage Users" },
         { path: "/admin/students", icon: GraduationCap, label: "Student Profiles" },
-        { path: "/admin/documents", icon: FileText, label: "Document Requests" },
-        { path: "/admin/notifications", icon: Bell, label: "Notifications" },
-      ],
-    },
-    {
-      heading: "Settings",
-      links: [
-        { path: "/admin/settings", icon: Settings, label: "System Settings" },
-      ],
-    },
-  ],
-  parent: [
-    {
-      heading: "Overview",
-      links: [
-        { path: "/parent/dashboard", icon: BarChart3, label: "Dashboard" },
-      ],
-    },
-  ],
-  placement: [
-    {
-      heading: "Placement",
-      links: [
-        { path: "/placement/drives", icon: BookOpen, label: "Job Drives" },
-        { path: "/placement/console", icon: UserCog, label: "Placement Console" },
+        { path: "/admin/faculties", icon: Users, label: "Faculty Profiles" },
+        { path: "/admin/reports", icon: FileText, label: "Attendance Reports" },
       ],
     },
   ],
@@ -128,8 +50,6 @@ const Sidebar = ({ open, onClose }) => {
   if (user?.role === "STUDENT") sections = NAV_SECTIONS.student;
   else if (user?.role === "FACULTY") sections = NAV_SECTIONS.faculty;
   else if (user?.role === "ADMIN") sections = NAV_SECTIONS.admin;
-  else if (user?.role === "PARENT") sections = NAV_SECTIONS.parent;
-  else if (user?.role === "PLACEMENT_OFFICER") sections = NAV_SECTIONS.placement;
 
   return (
     <>
@@ -150,12 +70,11 @@ const Sidebar = ({ open, onClose }) => {
         <div className="h-full flex flex-col">
           <div className="px-5 py-5 flex items-center justify-between border-b border-[#334155]">
             <div>
-              <span className="text-xs uppercase font-bold tracking-widest text-[#3B82F6]">SmartAttend</span>
+              <span className="text-xs uppercase font-bold tracking-widest text-[#3B82F6]">Smart Attendance</span>
               <p className="text-[10px] text-slate-500 mt-0.5 uppercase tracking-wider">
                 {user?.role === "STUDENT" ? "Student Portal" :
                  user?.role === "FACULTY" ? "Faculty Portal" :
-                 user?.role === "ADMIN" ? "Admin Console" :
-                 user?.role === "PARENT" ? "Parent Portal" : "Portal"}
+                 user?.role === "ADMIN" ? "Admin Console" : "Portal"}
               </p>
             </div>
             <button

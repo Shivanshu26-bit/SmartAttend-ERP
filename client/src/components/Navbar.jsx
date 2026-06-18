@@ -33,7 +33,7 @@ const Navbar = ({ toggleSidebar, user }) => {
         >
           <Menu className="w-5 h-5" />
         </button>
-        <h1 className="text-lg font-bold text-primary-500">SmartAttend ERP</h1>
+        <h1 className="text-lg font-bold text-primary-500">Smart Attendance System</h1>
       </div>
       <div className="flex items-center gap-4">
         {deferredPrompt && (

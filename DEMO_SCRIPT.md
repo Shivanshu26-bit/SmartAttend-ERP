@@ -1,101 +1,97 @@
-# SmartAttend ERP — Judge Demo Script
-## Smart Attendance System Using Face Recognition & Location Verification (Web-Based)
+# Smart Attendance System — University Demo Script
+## Web-Based Smart Attendance System using Face Recognition and Location Verification
+
+This script outlines the presentation and verification flows for the student, faculty, and admin roles.
 
 ---
 
-## System Startup (Do Before Demo)
+## 1. System Setup & Launch
+
+To start the local application for verification or presentation:
 
 ```bash
-# Terminal 1 — Backend
-cd SmartAttend-ERP
+# Terminal 1 — Start Backend Server
+cd server
 npm run dev
 
-# Frontend: http://localhost:5173
-# Backend:  http://localhost:5000
+# Terminal 2 — Start Frontend Server
+cd client
+npm run dev
 ```
+- **Frontend URL:** http://localhost:5173
+- **Backend API URL:** http://localhost:5000/api/v1
 
 ---
 
-## 3-Minute Judge Demo Flow
+## 2. Interactive Roles & Demo Credentials
 
-### PART 1 — Faculty Creates Session (45 seconds)
-
-1. Open http://localhost:5173/login → Login page loads with 4 colored demo cards
-2. Click **Faculty** card → Sign In → Dashboard: Prof. Amit Sharma
-3. Click **Sessions** in sidebar → 1 OPEN session visible
-4. Click **Create Session** → Modal opens (Course + Term dropdowns pre-filled)
-5. Submit → Session created, status = OPEN
-
-> **Talking Point:** "Faculty opens the classroom attendance window. Students can now mark themselves present — but only if they pass all 3 biometric and location checks."
-
----
-
-### PART 2 — Student Marks Attendance (90 seconds)
-
-1. Logout → Click **Student** demo card → Sign In → Dashboard: Priya Gupta
-2. Click **Mark Attendance** → 1 open session: AIML106
-3. Click session card to select → Start Camera
-4. Click **Verify & Mark Attendance** → Pipeline starts:
-   - Step 1: Liveness Check (BLINK) → **PASS 92%**
-   - Step 2: GPS Verification → **PASS — 12.5m inside campus**
-   - Step 3: Face Match → **PASS — 94.85% similarity**
-   - Step 4: Record → **PRESENT**
-5. Final Screen: "Attendance Recorded Successfully!" with full ✓ checklist
-
-> **Talking Point:** "Our 4-layer verification prevents proxy attendance. Each step — liveness, GPS geofencing, and face recognition — must pass independently. A student outside campus or sending a friend will be blocked and logged as a fraud attempt."
-
----
-
-### PART 3 — Admin Views Proxy Detection & Analytics (45 seconds)
-
-1. Logout → Click **Admin** card → Sign In
-2. Dashboard: 210 Students, 24 Faculty, 84.6% overall attendance
-3. Click **Analytics** → Flagged students below threshold
-4. Click **Proxy Detection** → 4 fraud incidents with details:
-   - Aditya Verma — Face match 24% — BLOCKED
-   - Rahul Sharma — 2450m outside campus — BLOCKED
-   - Sunil Patel — Liveness failure 31% — BLOCKED
-   - Neeraj Kumar — Face match 18% — BLOCKED
-
-> **Talking Point:** "The system doesn't just block proxy attempts — it creates an audit trail admissible for disciplinary action. Admins can see exactly who tried, what biometric failed, and at what distance."
-
----
-
-## Demo Credentials Quick Reference
+Clickable cards are preloaded on the login screen for quick fill:
 
 | Role | Email | Password |
 |------|-------|----------|
-| Admin | admin@smartattend.edu | Admin@123456 |
-| Faculty | faculty1@smartattend.edu | Faculty@123456 |
-| Student | student1@smartattend.edu | Student@123456 |
-| Parent | parent@smartattend.edu | Parent@123456 |
-
-> All credentials are pre-loaded as **clickable cards** on the login page.
+| **Admin** | `admin@smartattend.edu` | `Admin@123456` |
+| **Faculty** | `faculty1@smartattend.edu` | `Faculty@123456` |
+| **Student** | `student1@smartattend.edu` | `Student@123456` |
 
 ---
 
-## Key Differentiators
+## 3. Presentation Flows
 
-1. **Multi-modal Verification** — Face + Liveness + GPS in one atomic pipeline
-2. **Proxy Detection Dashboard** — Real-time audit of every fraud attempt
-3. **Failsafe Architecture** — App works even if cloud database is unreachable
-4. **Role-Based Isolation** — Students see only their own data
-5. **Event Duty Workflow** — Legitimate events can override attendance
-6. **Parent Portal** — Real-time ward attendance visibility
+### Student Flow
+**Goal:** Register biometrics and check in successfully inside the geofence.
+1. **Login:** Click the **Student** card $\rightarrow$ Click **Sign In**.
+   - *Expected Screen:* Student Portal Dashboard showing overall attendance rate and active status indicators.
+2. **Face Enrollment:** Click **Face Enrollment** in the sidebar.
+   - *Action:* Allow camera permission in the browser $\rightarrow$ Position face inside the box $\rightarrow$ Capture.
+   - *Expected Output:* "Face Enrolled Successfully!" (FaceProfile created in database).
+3. **Mark Attendance:** Click **Mark Attendance** in the sidebar.
+   - *Action:* Select an active classroom session $\rightarrow$ Click **Verify & Mark Attendance**.
+   - *Verification Pipeline:*
+     - Liveness Detection Check (Challenge: Blink / Turn)
+     - Geofence Check (Browser GPS coordinates verified within campus radius)
+     - Face Matching (COSINE similarity descriptor verification)
+   - *Expected Output:* "Attendance Recorded Successfully!" (Recorded status: **PRESENT**).
+4. **View History:** Click **Attendance History** to review the recorded presence on the calendar.
 
 ---
 
-## Tech Stack (For Q&A)
+### Faculty Flow
+**Goal:** Create a class session and monitor student attendance check-ins in real-time.
+1. **Login:** Click the **Faculty** card $\rightarrow$ Click **Sign In**.
+   - *Expected Screen:* Faculty Portal Dashboard showing assigned courses and quick links.
+2. **Create Session:** Click **Attendance Sessions** in the sidebar $\rightarrow$ Click **Create Session**.
+   - *Action:* Select Course, Academic Term, Section, and enter Room/Location $\rightarrow$ Click **Create**.
+   - *Expected Output:* Session listed with status **OPEN**.
+3. **Monitor Live Feed:** Click **Attendance Monitor** in the sidebar $\rightarrow$ Select the newly created open session.
+   - *Expected Screen:* Live Socket.io feed showing check-ins as they happen.
+   - *Expected Output:* Real-time updates showing student names, roll numbers, timestamps, and proxy attempt warnings (Face mismatches/GPS distance violations).
+4. **Attendance Reports:** Click **Attendance Reports** in the sidebar.
+   - *Expected Output:* Analytical overview of attendance by department/course and export buttons (CSV, Excel, PDF print).
 
-| Layer | Technology |
-|-------|-----------|
-| Frontend | React 18 + Vite 5 |
-| Backend | Node.js + Express.js |
-| Database | MongoDB (Mongoose) |
-| Auth | JWT tokens |
-| Face Recognition | Descriptor-based cosine similarity |
-| GPS | Browser Geolocation + server geofence |
-| Liveness | Multi-challenge detection |
-| Real-time | Socket.io |
+---
 
-*Script version: Final Demo Day 2026-06-11*
+### Admin Flow
+**Goal:** Monitor system overview, manage users, and export comprehensive audit records.
+1. **Login:** Click the **Admin** card $\rightarrow$ Click **Sign In**.
+   - *Expected Screen:* Admin Dashboard with system stats (Total Students, Total Faculty, Active Sessions, Overall Attendance Rate, Database health).
+2. **User Management:** Click **Manage Users** in the sidebar.
+   - *Expected Screen:* Complete list of accounts (Admins, Faculty, Students).
+   - *Action:* Add or edit Student/Faculty Profiles at `/admin/students` and `/admin/faculties`.
+3. **System Reports:** Click **Attendance Reports** in the sidebar $\rightarrow$ Filter stats $\rightarrow$ Click **Export CSV** or **Print PDF** for physical university submissions.
+
+---
+
+## 4. Failsafe & Backup Demo Steps
+
+If the camera device, browser permissions, or GPS location coordinates fail to resolve during a live panel presentation, execute the following backup steps to maintain flow continuity:
+
+### Backup A: GPS / Camera Permission Mocking
+1. **Camera Blocked:** If camera access is denied or missing, the system utilizes simulated static sample images or mock capture callbacks to proceed past the frame-grab stage without blocking the demo.
+2. **Location/GPS Disabled:** If browser geolocation fails:
+   - Click **Simulate Location** / Mock location inside the UI settings to force coordinates mapping to the campus center latitude/longitude (`28.3262° N, 77.0371° E`).
+   - The geofence checker will immediately approve the verification check.
+
+### Backup B: Local Fallback Mode
+If database or cluster access drops:
+1. The server automatically falls back to **Failsafe Demo Mode** (`server/src/middleware/demoMode.js`).
+2. Login and verification APIs will return mock success structures, allowing a fluid UI run-through of the student enrollment, check-in, and admin alerts.

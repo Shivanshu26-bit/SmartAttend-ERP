@@ -1,7 +1,7 @@
 {
-  "short_name": "SmartAttend",
-  "name": "SmartAttend ERP Attendance System",
-  "description": "Biometric face recognition and location-verified academic ERP attendance app.",
+  "short_name": "Smart Attendance",
+  "name": "Smart Attendance System",
+  "description": "Biometric face recognition and location-verified attendance app.",
   "icons": [
     {
       "src": "/favicon.svg",

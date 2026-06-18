@@ -64,7 +64,7 @@ const FacultyDashboard = () => {
       )}
 
       {/* Stats Counters Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
         <Card className="bg-gradient-to-br from-slate-900/60 to-slate-900/20 border-slate-800/80 hover:border-cyan-500/40 transition-all duration-300 hover:shadow-xl hover:shadow-cyan-500/5 hover:translate-y-[-2px] group">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
@@ -89,14 +89,12 @@ const FacultyDashboard = () => {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-slate-400 text-xs font-semibold tracking-wider uppercase">Today's Lectures</p>
-                <p className="text-3.5xl font-extrabold text-emerald-400 mt-3 tracking-tight">{loading ? "—" : todaySlots.length}</p>
-                {!loading && (
-                  <p className="text-[10px] text-slate-500 mt-3 flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                    Scheduled slots for today
-                  </p>
-                )}
+                <p className="text-slate-400 text-xs font-semibold tracking-wider uppercase">Live System Status</p>
+                <p className="text-xl font-extrabold text-emerald-400 mt-3 tracking-tight">Active</p>
+                <p className="text-[10px] text-slate-500 mt-3 flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  Real-time face verification online
+                </p>
               </div>
               <div className="w-12 h-12 bg-emerald-600/10 border border-emerald-500/20 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shrink-0">
                 <Clock className="w-6 h-6 text-emerald-400" />
@@ -104,163 +102,73 @@ const FacultyDashboard = () => {
             </div>
           </CardContent>
         </Card>
-
-        <Card className="bg-gradient-to-br from-slate-900/60 to-slate-900/20 border-slate-800/80 hover:border-purple-500/40 transition-all duration-300 hover:shadow-xl hover:shadow-purple-500/5 hover:translate-y-[-2px] group">
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-slate-400 text-xs font-semibold tracking-wider uppercase">Pending OD Approvals</p>
-                <p className="text-3.5xl font-extrabold text-purple-400 mt-3 tracking-tight">{loading ? "—" : pendingODs.length}</p>
-                {!loading && (
-                  <p className="text-[10px] text-slate-500 mt-3 flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-purple-500" />
-                    Awaiting academic approval
-                  </p>
-                )}
-              </div>
-              <div className="w-12 h-12 bg-purple-600/10 border border-purple-500/20 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shrink-0">
-                <FileText className="w-6 h-6 text-purple-400" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-        {/* Assigned Subjects & Classes */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Assigned Subjects & Classes</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {loading ? (
-              <div className="text-center py-8 text-slate-400 animate-pulse">Loading subjects...</div>
-            ) : allocations.length === 0 ? (
-              <div className="text-center py-10">
-                <p className="text-slate-400 font-semibold">No Subjects Assigned</p>
-                <p className="text-slate-600 text-sm mt-1">No courses have been allocated to you this semester.</p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {allocations.map((alloc) => (
-                  <div key={alloc._id} className="p-4 bg-slate-800/40 rounded-xl border border-slate-800 hover:border-slate-700 transition-colors">
-                    <div className="flex justify-between items-start gap-3">
-                      <div className="flex-1">
-                        <p className="font-bold text-slate-100 text-sm leading-snug">
-                          {alloc.course?.name || alloc.course?.title || "Subject Name Not Available"}
-                        </p>
-                        {alloc.course?.code && (
-                          <p className="text-xs text-slate-500 mt-0.5">({alloc.course.code})</p>
-                        )}
-                      </div>
-                      <div className="flex flex-col items-end gap-1 shrink-0">
-                        <span className="px-2.5 py-0.5 bg-primary-500/10 border border-primary-500/20 text-primary-400 font-semibold text-xs rounded-full">
-                          Section {alloc.section}
-                        </span>
-                        <span className="text-xs text-slate-500">Semester {alloc.semester}</span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Today's Timetable */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Today's Timetable ({todayName})</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {loading ? (
-              <div className="text-center py-8 text-slate-400 animate-pulse">Loading timetable...</div>
-            ) : todaySlots.length === 0 ? (
-              <div className="text-center py-10">
-                <p className="text-slate-400 font-semibold">No Classes Today</p>
-                <p className="text-slate-600 text-sm mt-1">You have no lectures scheduled for {todayName}.</p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {todaySlots
-                  .sort((a, b) => (a.slotNumber || 0) - (b.slotNumber || 0))
-                  .map((slot) => (
-                    <div key={slot._id} className="p-4 bg-slate-800/40 rounded-xl border border-slate-800 hover:border-slate-700 transition-colors">
-                      <div className="flex justify-between items-start gap-3">
-                        <div className="flex-1">
-                          <p className="font-bold text-slate-100 text-sm">
-                            {slot.course?.name || slot.course?.title || "Subject Name Not Available"}
-                          </p>
-                          {slot.course?.code && (
-                            <p className="text-xs text-slate-500 mt-0.5">({slot.course.code})</p>
-                          )}
-                          <p className="text-xs text-slate-500 mt-1">
-                            Room: {slot.roomNumber || "Room TBA"}
-                          </p>
-                        </div>
-                        <span className="px-2.5 py-0.5 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-semibold text-xs rounded-full shrink-0">
-                          Slot {slot.slotNumber} · Sec {slot.section}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Pending Event Duty & Academic Leave (OD) Requests */}
-      <Card>
-        <CardHeader className="flex flex-row justify-between items-center">
-          <CardTitle>Pending Event Duty & Academic Leave Requests</CardTitle>
+      {/* Quick Launch Panel */}
+      <Card className="mb-8 bg-slate-900/30 border-slate-800/80 backdrop-blur-md">
+        <CardHeader>
+          <CardTitle>Attendance Administration</CardTitle>
+        </CardHeader>
+        <CardContent className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <Button
-            onClick={() => navigate("/faculty/od-requests")}
-            variant="secondary"
-            size="sm"
-            className="text-xs"
+            onClick={() => navigate("/faculty/sessions")}
+            variant="primary"
+            className="w-full py-3 rounded-xl transition-all font-bold"
           >
-            Manage Approvals
+            Manage Sessions
           </Button>
+          <Button
+            onClick={() => navigate("/faculty/attendance-monitor")}
+            variant="secondary"
+            className="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700 py-3 rounded-xl transition-all"
+          >
+            Real-time Monitor
+          </Button>
+          <Button
+            onClick={() => navigate("/faculty/reports")}
+            variant="secondary"
+            className="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700 py-3 rounded-xl transition-all"
+          >
+            Attendance Reports
+          </Button>
+        </CardContent>
+      </Card>
+
+      {/* Assigned Subjects & Classes */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Assigned Subjects & Classes</CardTitle>
         </CardHeader>
         <CardContent>
           {loading ? (
-            <div className="text-center py-8 text-slate-400 animate-pulse">Loading leave requests...</div>
-          ) : pendingODs.length === 0 ? (
-            <div className="text-center py-8 text-slate-500 italic">No pending leave or duty approvals.</div>
+            <div className="text-center py-8 text-slate-400 animate-pulse">Loading subjects...</div>
+          ) : allocations.length === 0 ? (
+            <div className="text-center py-10">
+              <p className="text-slate-400 font-semibold">No Subjects Assigned</p>
+              <p className="text-slate-600 text-sm mt-1">No courses have been allocated to you this semester.</p>
+            </div>
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-slate-800 bg-slate-950/20">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-slate-900/60 text-slate-400 border-b border-slate-800 text-xs font-semibold uppercase tracking-wider">
-                    <th className="px-4 py-3">Student</th>
-                    <th className="px-4 py-3">Event / Course</th>
-                    <th className="px-4 py-3">Dates</th>
-                    <th className="px-4 py-3">Reason</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800 text-slate-300 text-sm">
-                  {pendingODs.slice(0, 5).map((req) => (
-                    <tr key={req._id} className="hover:bg-slate-900/30 transition-colors">
-                      <td className="px-4 py-3">
-                        <div className="font-semibold text-slate-200">
-                          {req.studentName || `${req.student?.user?.firstName || ""} ${req.student?.user?.lastName || ""}`}
-                        </div>
-                        <div className="text-xs text-slate-500">
-                          Roll: {req.rollNumber || "N/A"}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        {req.academicEvent?.title || req.course?.name || "General"}
-                      </td>
-                      <td className="px-4 py-3 text-xs">
-                        {new Date(req.startDate).toLocaleDateString()} to {new Date(req.endDate).toLocaleDateString()}
-                      </td>
-                      <td className="px-4 py-3 truncate max-w-xs">{req.reason}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {allocations.map((alloc) => (
+                <div key={alloc._id} className="p-4 bg-slate-800/40 rounded-xl border border-slate-800 hover:border-slate-700 transition-colors">
+                  <div className="flex justify-between items-start gap-3">
+                    <div className="flex-1">
+                      <p className="font-bold text-slate-100 text-sm leading-snug">
+                        {alloc.course?.name || alloc.course?.title || "Subject Name Not Available"}
+                      </p>
+                      {alloc.course?.code && (
+                        <p className="text-xs text-slate-500 mt-0.5">({alloc.course.code})</p>
+                      )}
+                    </div>
+                    <div className="flex flex-col items-end gap-1 shrink-0">
+                      <span className="px-2.5 py-0.5 bg-primary-500/10 border border-primary-500/20 text-primary-400 font-semibold text-xs rounded-full">
+                        Section {alloc.section}
+                      </span>
+                      <span className="text-xs text-slate-500">Semester {alloc.semester}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </CardContent>

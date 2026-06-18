@@ -1,6 +1,6 @@
-# SmartAttend ERP — Release Checklist
+# Smart Attendance System — Verification & Launch Checklist
 
-Verify all points in this checklist prior to launching SmartAttend ERP to live production.
+Verify all points in this checklist prior to launching the system.
 
 ---
 
@@ -20,7 +20,7 @@ Verify all points in this checklist prior to launching SmartAttend ERP to live p
 ---
 
 ## 🛜 3. Integrations & Infrastructure
-- [ ] Verify MongoDB connection pool size and timeouts match Atlas capacity.
+- [ ] Verify MongoDB connection pool size and timeouts match database capacity.
 - [ ] Ensure SMTP email settings (`SMTP_HOST`, credentials) are verified, and templates are validated for mailings.
 - [ ] Test Socket.io event emissions end-to-end (connecting to live server).
 
@@ -28,5 +28,5 @@ Verify all points in this checklist prior to launching SmartAttend ERP to live p
 
 ## 📋 4. Backup & Rollback
 - [ ] Establish automated daily MongoDB database snapshots.
-- [ ] Verify PM2 logs are configured to write to permanent log files.
+- [ ] Verify logs are configured to write to permanent log files.
 - [ ] Document code rollback steps in case of service failures.

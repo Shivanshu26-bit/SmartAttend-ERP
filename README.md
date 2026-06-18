@@ -1,39 +1,54 @@
-# SmartAttend ERP — University Operating System & Attendance Platform
+# Smart Attendance System using Face Recognition and Location Verification
 
-SmartAttend ERP is a university-scale operations platform and automated student check-in system featuring face biometrics, dynamic geofencing, and internal gradebooks/transcripts engines.
+A modern, web-based automated attendance system for educational institutions that combines facial biometrics and GPS location verification to eliminate proxy attendance.
 
 ---
 
 ## 🏛️ Project Overview
-This project solves student attendance spoofing and university operations redundancy. It replaces traditional manual roll calls with facial matching, liveness detection, and GPS checks while unifying student, parent, faculty, placement officer, and admin dashboards into a single responsive web interface.
+This project addresses the limitations of traditional, manual roll calls and card-based attendance systems, which are vulnerable to proxy marking. By integrating web-based face recognition, challenge-response liveness detection, and dynamic GPS geofencing, this system provides a secure, automated, and tamper-proof method to verify and record student attendance.
+
+---
+
+## 🎯 Objectives
+- **Zero Proxies:** Eliminate proxy attendance by requiring face matching, live blink detection, and campus geofencing.
+- **Automation:** Reduce classroom time spent on manual attendance logging.
+- **Reporting:** Provide real-time dashboards and reports for students, faculty, and administrators.
+- **Flexibility:** Allow faculty to open class attendance windows dynamically.
 
 ---
 
 ## 🔒 Core Features
 
-- **Facial Biometrics & Spoof Defense**: Runs challenge-based blink testing and face descriptor matching (0.58 distance threshold).
-- **GPS Geofencing**: Enforces dynamic check-in radiuses (default 80 meters) around configured classrooms.
-- **Academic ERP Suite**: Timetable slots scheduler, Internal gradebook, dynamially generated transcript print sheets, and NOC document approvals workflows.
-- **Parent Portal**: Real-time linked child tracking, deficit attendance warnings, and results alerts.
-- **Placements Desk**: Company drive schedulers, automated branch/CGPA cutoff filters, and officer applicant-tracking consoles.
-- **Fee Management**: Accrued late fine equations, outstanding balance checks, and simulated payments logs.
+### Student Portal
+- **Login:** Secure authentication using academic credentials.
+- **Face Enrollment:** Position face inside the webcam frame to extract and register a biometric face descriptor.
+- **Mark Attendance:** Verify attendance for active classroom sessions through a secure 3-step verification pipeline (Liveness check, Geofence location confirmation, and Face Recognition match).
+- **Attendance History:** Review recorded sessions and presence metrics.
+
+### Faculty Portal
+- **Attendance Sessions:** Open dynamic attendance windows for assigned classes, specifying courses, sections, and room locations.
+- **Real-Time Monitor:** View student check-ins as they happen via live Socket.io feeds, with instant proxy alerts for distance or face mismatch violations.
+- **Attendance Reports:** Review classroom stats and export logs (CSV, Excel, PDF print).
+
+### Admin Console
+- **User Profiles:** Manage accounts for students and faculty.
+- **Attendance Audits:** View overall system stats and generated reports.
 
 ---
 
 ## 🏗️ System Tech Stack
-- **Backend Core**: Node.js, Express.js, Mongoose, Socket.io
-- **Frontend Core**: React.js, Tailwind CSS, Lucide icons, Vite
-- **Database Engine**: MongoDB (Atlas clustered)
-- **Security Middlewares**: Helmet, Rate-Limiters, Mongo-Sanitize, Winston loggers
+- **Frontend Core:** React.js, Tailwind CSS, Lucide icons, Vite
+- **Backend Core:** Node.js, Express.js, Mongoose, Socket.io
+- **Database Engine:** MongoDB (Atlas clustered)
+- **Biometric Matching:** Cosine similarity matching using 128-dimensional face descriptors.
+- **GPS Location:** HTML5 Geolocation API combined with server-side haversine distance verification.
 
 ---
 
 ## 📂 Core Directory Structure
-
-- **Backend Entry**: [server/src/server.js](file:///c:/Users/Shivanshu/Documents/Codex/2026-06-05/you-are-my-senior-software-architect/work/SmartAttend-ERP/server/src/server.js)
-- **API Router Hub**: [server/src/routes/index.js](file:///c:/Users/Shivanshu/Documents/Codex/2026-06-05/you-are-my-senior-software-architect/work/SmartAttend-ERP/server/src/routes/index.js)
-- **Role Constants**: [shared/constants/roles.js](file:///c:/Users/Shivanshu/Documents/Codex/2026-06-05/you-are-my-senior-software-architect/work/SmartAttend-ERP/shared/constants/roles.js)
-- **Biometric Matching Service**: [server/src/services/face.service.js](file:///c:/Users/Shivanshu/Documents/Codex/2026-06-05/you-are-my-senior-software-architect/work/SmartAttend-ERP/server/src/services/face.service.js)
+- **Backend Entry:** [server/src/server.js](file:///c:/Users/Shivanshu/Documents/Codex/2026-06-05/you-are-my-senior-software-architect/work/SmartAttend-ERP/server/src/server.js)
+- **API Router Hub:** [server/src/routes/index.js](file:///c:/Users/Shivanshu/Documents/Codex/2026-06-05/you-are-my-senior-software-architect/work/SmartAttend-ERP/server/src/routes/index.js)
+- **Biometric Matching Service:** [server/src/services/face.service.js](file:///c:/Users/Shivanshu/Documents/Codex/2026-06-05/you-are-my-senior-software-architect/work/SmartAttend-ERP/server/src/services/face.service.js)
 
 ---
 

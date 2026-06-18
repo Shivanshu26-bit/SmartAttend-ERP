@@ -1,8 +1,8 @@
 {
-  "name": "smartattend-erp",
+  "name": "smart-attendance-system",
   "version": "1.0.0",
   "private": true,
-  "description": "Production-ready university attendance ERP with JWT authentication, MongoDB Atlas, face recognition, GPS verification, liveness checks, analytics, ERP sync, PWA support, Docker, and GitHub Actions.",
+  "description": "Smart Attendance System using Face Recognition and Location Verification with JWT authentication, MongoDB Atlas, face recognition, GPS verification, liveness checks, real-time Socket.io monitoring, and reports.",
   "license": "UNLICENSED",
   "engines": {
     "node": ">=20.11.0",

@@ -105,15 +105,11 @@ const DashboardRedirect = () => {
     return <Navigate to="/faculty/dashboard" replace />;
   }
 
-  if (user.role === "PARENT") {
-    return <Navigate to="/parent/dashboard" replace />;
+  if (user.role === "STUDENT") {
+    return <Navigate to="/student/dashboard" replace />;
   }
 
-  if (user.role === "PLACEMENT_OFFICER") {
-    return <Navigate to="/placement/console" replace />;
-  }
-
-  return <Navigate to="/student/dashboard" replace />;
+  return <Navigate to="/unauthorized" replace />;
 };
 
 const UnauthorizedPage = () => {
@@ -215,6 +211,7 @@ const App = () => {
             path="/faculty/attendance-monitor"
             element={<AttendanceMonitor />}
           />
+          <Route path="/faculty/reports" element={<AttendanceReports />} />
         </Route>
 
         {/* Admin Routes */}

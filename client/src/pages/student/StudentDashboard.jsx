@@ -225,44 +225,13 @@ const StudentDashboard = () => {
           </div>
         </div>
       </div>
-
-      {error && (
-        <div className="p-4 bg-rose-950/30 border border-rose-900/50 text-rose-400 rounded-2xl text-sm animate-shake">
-          {error}
-        </div>
-      )}
-
-      {/* Low Attendance Cutoff Warning Banner */}
-      {!loading && attendanceRate < 75 && (
-        <div className="p-5 bg-gradient-to-r from-rose-950/30 via-slate-900/40 to-rose-950/30 border border-rose-900/40 text-rose-300 rounded-2xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shadow-lg shadow-rose-950/5 hover:border-rose-500/30 transition-all duration-300">
-          <div className="flex items-start gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400 shrink-0">
-              <ShieldAlert className="w-5 h-5 animate-pulse" />
-            </div>
-            <div>
-              <h4 className="font-extrabold text-white text-base">Attendance Cutoff Warning</h4>
-              <p className="text-xs text-slate-405 mt-1 leading-relaxed">
-                Your current attendance rate is <strong className="text-rose-400 font-bold">{attendanceRate}%</strong>, which is below the university's mandatory <strong className="text-white font-bold">75%</strong> requirement. You are at risk of exam debarment. Please submit OD/Duty Leave requests or attend upcoming lectures to regularize.
-              </p>
-            </div>
-          </div>
-          <Button
-            onClick={() => navigate("/student/od-requests/new")}
-            variant="primary"
-            className="bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs py-2.5 px-4 rounded-xl shrink-0 transition-all shadow-md shadow-rose-600/10"
-          >
-            Apply Duty Leave / OD
-          </Button>
-        </div>
-      )}
-
       {/* Stats Counter Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <Card className="bg-gradient-to-br from-slate-900/60 to-slate-900/20 border-slate-800/80 hover:border-cyan-500/40 transition-all duration-300 hover:shadow-xl hover:shadow-cyan-500/5 hover:translate-y-[-2px] group">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <Card className="bg-gradient-to-br from-slate-900/60 to-slate-900/20 border-slate-800/80 hover:border-cyan-500/40 transition-all duration-300 hover:shadow-xl hover:shadow-cyan-500/5 hover:translate-y-[-2px] group col-span-1">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-slate-400 text-xs font-semibold tracking-wider uppercase">Attendance Rate</p>
+                <p className="text-slate-400 text-xs font-semibold tracking-wider uppercase">Your Attendance Rate</p>
                 <p className={`text-3.5xl font-extrabold mt-3 tracking-tight ${attendanceRate >= 75 ? "text-cyan-400" : "text-rose-400"}`}>
                   {loading ? "—" : `${attendanceRate}%`}
                 </p>
@@ -282,250 +251,55 @@ const StudentDashboard = () => {
           </CardContent>
         </Card>
 
-        <Card className="bg-gradient-to-br from-slate-900/60 to-slate-900/20 border-slate-800/80 hover:border-emerald-500/40 transition-all duration-300 hover:shadow-xl hover:shadow-emerald-500/5 hover:translate-y-[-2px] group">
+        <Card className="bg-gradient-to-br from-slate-900/60 to-slate-900/20 border-slate-800/80 hover:border-emerald-500/40 transition-all duration-300 hover:shadow-xl hover:shadow-emerald-500/5 hover:translate-y-[-2px] group col-span-1">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-slate-400 text-xs font-semibold tracking-wider uppercase">Enrolled Subjects</p>
-                <p className="text-3.5xl font-extrabold text-emerald-400 mt-3 tracking-tight">{loading ? "—" : enrolledCourses.length}</p>
-                {!loading && (
-                  <p className="text-[10px] text-slate-500 mt-3 flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-505" />
-                    Active course credits registered
-                  </p>
-                )}
+                <p className="text-slate-400 text-xs font-semibold tracking-wider uppercase">Verification Status</p>
+                <p className="text-xl font-extrabold text-emerald-400 mt-3 tracking-tight">
+                  {isFaceEnrolled ? "Fully Configured" : "Face ID Required"}
+                </p>
+                <p className="text-[10px] text-slate-500 mt-3">
+                  {isFaceEnrolled ? "Your biometric data is active and ready for verification" : "Please register your face to mark attendance"}
+                </p>
               </div>
               <div className="w-12 h-12 bg-emerald-600/10 border border-emerald-500/20 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shrink-0">
-                <BookOpen className="w-6 h-6 text-emerald-400" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-gradient-to-br from-slate-900/60 to-slate-900/20 border-slate-800/80 hover:border-blue-500/40 transition-all duration-300 hover:shadow-xl hover:shadow-blue-500/5 hover:translate-y-[-2px] group">
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-slate-400 text-xs font-semibold tracking-wider uppercase">Classes Today</p>
-                <p className="text-3.5xl font-extrabold text-blue-400 mt-3 tracking-tight">{loading ? "—" : todaySlots.length}</p>
-                {!loading && (
-                  <p className="text-[10px] text-slate-500 mt-3 flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-blue-505" />
-                    Lectures scheduled for today
-                  </p>
-                )}
-              </div>
-              <div className="w-12 h-12 bg-blue-600/10 border border-blue-500/20 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shrink-0">
-                <Clock className="w-6 h-6 text-blue-400" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-gradient-to-br from-slate-900/60 to-slate-900/20 border-slate-800/80 hover:border-purple-500/40 transition-all duration-300 hover:shadow-xl hover:shadow-purple-500/5 hover:translate-y-[-2px] group">
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-slate-400 text-xs font-semibold tracking-wider uppercase">Leave Requests</p>
-                <p className="text-3.5xl font-extrabold text-purple-400 mt-3 tracking-tight">{loading ? "—" : leaveRequests.length}</p>
-                {!loading && (
-                  <p className="text-[10px] text-slate-500 mt-3 flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-purple-505" />
-                    Submitted OD / Duty requests
-                  </p>
-                )}
-              </div>
-              <div className="w-12 h-12 bg-purple-600/10 border border-purple-500/20 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shrink-0">
-                <FileText className="w-6 h-6 text-purple-400" />
+                <ShieldCheck className="w-6 h-6 text-emerald-400" />
               </div>
             </div>
           </CardContent>
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Timetable Panel */}
-        <Card className="lg:col-span-2 bg-slate-900/30 border-slate-800/80 backdrop-blur-md">
-          <CardHeader className="flex flex-row justify-between items-center pb-4 border-b border-slate-800/40">
-            <div>
-              <CardTitle className="text-lg font-bold text-white">Today's Lectures</CardTitle>
-              <p className="text-xs text-slate-400 mt-0.5">{todayName}</p>
-            </div>
-            <Button 
-              onClick={() => navigate("/student/timetable")} 
-              variant="secondary" 
-              size="sm" 
-              className="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold rounded-lg border border-slate-750 px-3 py-1.5 transition-colors"
-            >
-              Full Timetable
-            </Button>
-          </CardHeader>
-          <CardContent className="pt-6">
-            {loading ? (
-              <div className="text-center py-12 text-slate-400 animate-pulse">Loading timetable...</div>
-            ) : todaySlots.length === 0 ? (
-              <div className="text-center py-16 text-slate-500 italic">No classes scheduled for today. Enjoy!</div>
-            ) : (
-              <div className="space-y-4">
-                {todaySlots
-                  .sort((a, b) => (a.slotNumber || 0) - (b.slotNumber || 0))
-                  .map((slot) => (
-                    <div key={slot._id} className="flex justify-between items-center p-4 bg-slate-900/50 hover:bg-slate-900/80 rounded-2xl border border-slate-800/80 transition-colors group">
-                      <div>
-                        <div className="font-semibold text-slate-200 group-hover:text-cyan-400 transition-colors flex items-center gap-2">
-                          <span className="inline-block w-2 h-2 rounded bg-cyan-500" />
-                          Slot {slot.slotNumber}: {slot.course?.name || slot.course?.title || "N/A"}
-                        </div>
-                        <div className="text-xs text-slate-400 mt-2 ml-4">
-                          Room: <strong className="text-slate-350">{slot.roomNumber || "N/A"}</strong> • Faculty: <strong className="text-slate-350">{slot.faculty?.user ? `Dr. ${slot.faculty.user.firstName} ${slot.faculty.user.lastName}` : "Faculty"}</strong>
-                        </div>
-                      </div>
-                      <span className="px-3 py-1 bg-cyan-950/40 border border-cyan-800/40 text-cyan-400 font-bold text-[10px] tracking-wider uppercase rounded-full">
-                        Section {slot.section || "A"}
-                      </span>
-                    </div>
-                  ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Recent Notifications Panel */}
-        <Card className="lg:col-span-1 bg-slate-900/30 border-slate-800/80 backdrop-blur-md">
-          <CardHeader className="flex flex-row justify-between items-center pb-4 border-b border-slate-800/40">
-            <div>
-              <CardTitle className="text-lg font-bold text-white">Notices & Announcements</CardTitle>
-              <p className="text-xs text-slate-400 mt-0.5">Important academic updates</p>
-            </div>
-            <Button 
-              onClick={() => navigate("/student/notifications")} 
-              variant="secondary" 
-              size="sm" 
-              className="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold rounded-lg border border-slate-750 px-3 py-1.5 transition-colors"
-            >
-              View All
-            </Button>
-          </CardHeader>
-          <CardContent className="pt-6">
-            {loading ? (
-              <div className="text-center py-12 text-slate-400 animate-pulse">Loading notifications...</div>
-            ) : notifications.length === 0 ? (
-              <div className="text-center py-16 text-slate-500 italic">No new alerts or warnings.</div>
-            ) : (
-              <div className="space-y-4">
-                {notifications.slice(0, 4).map((notif) => (
-                  <div key={notif._id} className="p-4 bg-slate-900/40 hover:bg-slate-900/70 rounded-2xl border border-slate-800/60 flex items-start gap-3.5 transition-colors group">
-                    <div className={`p-2 rounded-xl mt-0.5 ${notif.isRead ? "bg-slate-800/40 text-slate-600" : "bg-cyan-500/10 text-cyan-400 border border-cyan-500/20"}`}>
-                      <Bell className="w-4 h-4" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className={`text-xs ${notif.isRead ? "text-slate-405" : "text-slate-200 font-bold group-hover:text-cyan-400 transition-colors"}`}>
-                        {notif.title}
-                      </p>
-                      <p className="text-[11px] text-slate-400 mt-1 line-clamp-2 leading-relaxed">{notif.message}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* Enrolled Courses / Subjects Panel */}
-        <Card className="bg-slate-900/30 border-slate-800/80 backdrop-blur-md">
-          <CardHeader className="flex flex-row justify-between items-center pb-4 border-b border-slate-800/40">
-            <div>
-              <CardTitle className="text-lg font-bold text-white">My Subjects</CardTitle>
-              <p className="text-xs text-slate-400 mt-0.5">Current enrollment</p>
-            </div>
-            <Button 
-              onClick={() => navigate("/student/courses")} 
-              variant="secondary" 
-              size="sm" 
-              className="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold rounded-lg border border-slate-750 px-3 py-1.5 transition-colors"
-            >
-              View Details
-            </Button>
-          </CardHeader>
-          <CardContent className="pt-6">
-            {loading ? (
-              <div className="text-center py-8 text-slate-400 animate-pulse">Loading subjects...</div>
-            ) : enrolledCourses.length === 0 ? (
-              <div className="text-center py-12 text-slate-500 italic">You are not enrolled in any subjects.</div>
-            ) : (
-              <div className="space-y-4">
-                {enrolledCourses.map((e) => (
-                  <div key={e._id} className="flex justify-between items-center p-4 bg-slate-900/50 hover:bg-slate-900/80 rounded-2xl border border-slate-800/60 transition-colors">
-                    <div>
-                      <span className="font-semibold text-slate-100 text-sm">{e.course?.name || e.course?.title || "Subject Name Not Available"}</span>
-                      {(e.course?.code) && (
-                        <div className="text-xs text-slate-500 mt-0.5">({e.course.code})</div>
-                      )}
-                    </div>
-                    {e.course?.credits && (
-                      <span className="px-3 py-1 bg-slate-800 border border-slate-700 text-slate-400 font-semibold text-xs rounded-lg">
-                        {e.course.credits} Credits
-                      </span>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Leave Requests Panel */}
-        <Card className="bg-slate-900/30 border-slate-800/80 backdrop-blur-md">
-          <CardHeader className="flex flex-row justify-between items-center pb-4 border-b border-slate-800/40">
-            <div>
-              <CardTitle className="text-lg font-bold text-white">Duty Leave & OD Requests</CardTitle>
-              <p className="text-xs text-slate-400 mt-0.5">Exceptions overview</p>
-            </div>
-            <Button 
-              onClick={() => navigate("/student/od-requests")} 
-              variant="secondary" 
-              size="sm" 
-              className="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold rounded-lg border border-slate-750 px-3 py-1.5 transition-colors"
-            >
-              View History
-            </Button>
-          </CardHeader>
-          <CardContent className="pt-6">
-            {loading ? (
-              <div className="text-center py-8 text-slate-400 animate-pulse">Loading requests...</div>
-            ) : leaveRequests.length === 0 ? (
-              <div className="text-center py-12 text-slate-500 italic">No leave or duty requests submitted yet.</div>
-            ) : (
-              <div className="space-y-4">
-                {leaveRequests.slice(0, 4).map((req) => {
-                  const statusColors = {
-                    PENDING: "text-amber-400 bg-amber-400/10 border-amber-400/20",
-                    APPROVED: "text-emerald-400 bg-emerald-400/10 border-emerald-400/20",
-                    REJECTED: "text-rose-400 bg-rose-400/10 border-rose-400/20"
-                  };
-                  return (
-                    <div key={req._id} className="flex justify-between items-center p-4 bg-slate-900/50 hover:bg-slate-900/80 rounded-2xl border border-slate-800/60 transition-colors">
-                      <div>
-                        <span className="font-semibold text-slate-200">
-                          {req.academicEvent?.title || req.course?.name || "General Event"}
-                        </span>
-                        <div className="text-xs text-slate-400 mt-1">
-                          Reason: <span className="text-slate-350">{req.reason}</span>
-                        </div>
-                      </div>
-                      <span className={`px-3 py-1 border text-[10px] font-bold tracking-wider uppercase rounded-full ${statusColors[req.status] || "text-slate-400"}`}>
-                        {req.status}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+      {/* Quick Actions Panel */}
+      <Card className="bg-slate-900/30 border-slate-800/80 backdrop-blur-md">
+        <CardHeader>
+          <CardTitle>Attendance Quick Actions</CardTitle>
+        </CardHeader>
+        <CardContent className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <Button
+            onClick={() => navigate("/student/enroll-face")}
+            variant="secondary"
+            className="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700 py-3 rounded-xl transition-all"
+          >
+            Go to Face Enrollment
+          </Button>
+          <Button
+            onClick={() => navigate("/student/mark")}
+            variant="primary"
+            className="w-full py-3 rounded-xl transition-all font-bold"
+          >
+            Mark Attendance
+          </Button>
+          <Button
+            onClick={() => navigate("/student/attendance")}
+            variant="secondary"
+            className="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700 py-3 rounded-xl transition-all"
+          >
+            View History
+          </Button>
+        </CardContent>
+      </Card>
     </div>
   );
 };
