@@ -40,6 +40,9 @@ export default function EnrollFace() {
   const [cameraReady, setCameraReady] = useState(false);
   const [cameraError, setCameraError] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [capturing, setCapturing] = useState(false);
+  const [checkingEnrollment, setCheckingEnrollment] = useState(true);
+  const [alreadyEnrolled, setAlreadyEnrolled] = useState(false);
   const [error, setError] = useState(null);
   const [modelsLoaded, setModelsLoaded] = useState(false);
   const [loadingModels, setLoadingModels] = useState(false);
@@ -55,6 +58,24 @@ export default function EnrollFace() {
   const streamRef = useRef(null);
 
   useEffect(() => {
+    const checkExistingEnrollment = async () => {
+      const studentId = user.studentProfile?._id || user.studentProfile;
+      if (!studentId) {
+        setCheckingEnrollment(false);
+        return;
+      }
+      try {
+        const res = await face.listProfiles({ ownerId: studentId });
+        if (res.data?.data && res.data.data.length > 0) {
+          setAlreadyEnrolled(true);
+        }
+      } catch (err) {
+        console.error("Failed to check existing enrollment:", err);
+      } finally {
+        setCheckingEnrollment(false);
+      }
+    };
+
     const initFaceApi = async () => {
       setLoadingModels(true);
       try {
@@ -72,6 +93,8 @@ export default function EnrollFace() {
         setLoadingModels(false);
       }
     };
+
+    checkExistingEnrollment();
     initFaceApi();
     startCamera();
     return () => stopCamera();
@@ -110,12 +133,17 @@ export default function EnrollFace() {
   };
 
   const handleCapture = async () => {
+    if (capturing) return;
     const frame = captureFrame();
     if (!frame) return;
+
+    setCapturing(true);
+    setError(null);
 
     if (currentStep === 1) {
       if (!window.faceapi || !modelsLoaded) {
         setError("Face recognition models are still loading. Please wait.");
+        setCapturing(false);
         return;
       }
       setError(null);
@@ -132,6 +160,7 @@ export default function EnrollFace() {
 
         if (!detection) {
           setError("No face detected. Please position your face clearly in the camera center.");
+          setCapturing(false);
           return;
         }
 
@@ -153,6 +182,7 @@ export default function EnrollFace() {
       setCurrentStep(5);
       stopCamera();
     }
+    setCapturing(false);
   };
 
   const handleRetake = () => {
@@ -167,6 +197,7 @@ export default function EnrollFace() {
   };
 
   const handleSaveEnrollment = async () => {
+    if (saving) return;
     const studentId = user.studentProfile?._id || user.studentProfile;
     if (!studentId) {
       setError("Student profile ID not found.");
@@ -180,6 +211,15 @@ export default function EnrollFace() {
     setSaving(true);
     setError(null);
     try {
+      // Direct double check before calling API
+      const checkRes = await face.listProfiles({ ownerId: studentId });
+      if (checkRes.data?.data && checkRes.data.data.length > 0) {
+        setError("You are already enrolled. Multiple enrollments are not permitted.");
+        setAlreadyEnrolled(true);
+        setSaving(false);
+        return;
+      }
+
       await face.enroll({
         studentId,
         descriptor: faceDescriptor,
@@ -194,6 +234,42 @@ export default function EnrollFace() {
       setSaving(false);
     }
   };
+
+  if (checkingEnrollment) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[400px]">
+        <Loader2 className="w-10 h-10 text-cyan-500 animate-spin" />
+        <span className="ml-3 text-slate-300 font-medium mt-4">Checking face registration status...</span>
+      </div>
+    );
+  }
+
+  if (alreadyEnrolled) {
+    return (
+      <div className="max-w-md mx-auto py-12">
+        <Card className="border-emerald-500/30 bg-slate-900/60 backdrop-blur-md">
+          <CardContent className="pt-8 text-center space-y-6">
+            <div className="w-16 h-16 bg-emerald-500/10 border border-emerald-500/30 rounded-full flex items-center justify-center mx-auto shadow-[0_0_30px_rgba(16,185,129,0.2)]">
+              <ShieldCheck className="w-9 h-9 text-emerald-400" />
+            </div>
+            <div>
+              <h2 className="text-2xl font-bold text-slate-100">Face Profile Enrolled</h2>
+              <p className="text-slate-400 text-sm mt-2 leading-relaxed">
+                You have already completed your biometric face enrollment. Multiple registrations are disabled for security and duplicate protection.
+              </p>
+            </div>
+            <Button
+              variant="primary"
+              className="w-full bg-cyan-500 text-slate-950 font-bold hover:bg-cyan-400"
+              onClick={() => navigate("/student/dashboard")}
+            >
+              Return to Dashboard
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
@@ -306,7 +382,7 @@ export default function EnrollFace() {
               {/* Action Buttons */}
               <div className="flex gap-4">
                 {currentStep > 1 && (
-                  <Button variant="secondary" onClick={handleRetake}>
+                  <Button variant="secondary" onClick={handleRetake} disabled={capturing || saving}>
                     Back / Retake
                   </Button>
                 )}
@@ -314,7 +390,8 @@ export default function EnrollFace() {
                   <Button
                     variant="primary"
                     onClick={handleCapture}
-                    disabled={!cameraReady}
+                    disabled={!cameraReady || capturing || saving}
+                    isLoading={capturing}
                     className="bg-cyan-500 text-slate-950 font-bold hover:bg-cyan-400"
                   >
                     Capture Pose
@@ -324,6 +401,7 @@ export default function EnrollFace() {
                     variant="primary"
                     onClick={handleSaveEnrollment}
                     isLoading={saving}
+                    disabled={saving}
                     className="bg-green-500 text-slate-950 font-bold hover:bg-green-400"
                   >
                     Save Profile &amp; Enroll
