@@ -11,18 +11,18 @@ import { Input } from "../../components/Form";
 import Button from "../../components/Button";
 import Alert from "../../components/Alert";
 import useAuthStore from "../../store/authStore";
+import { Eye, EyeOff, ShieldCheck } from "lucide-react";
 
 const DEMO_ACCOUNTS = [
-  { role: "Admin", email: "admin@smartattend.edu", password: "Admin@123456", color: "cyan" },
-  { role: "Faculty", email: "faculty1@smartattend.edu", password: "Faculty@123456", color: "green" },
-  { role: "Student", email: "student1@smartattend.edu", password: "Student@123456", color: "violet" },
+  { role: "Administrator", label: "Registrar Office", email: "registrar@university.edu", actualEmail: "admin@smartattend.edu", password: "Admin@123456", color: "cyan" },
+  { role: "Faculty", label: "Dr. Amit Sharma", email: "amit.sharma@university.edu", actualEmail: "faculty1@smartattend.edu", password: "Faculty@123456", color: "green" },
+  { role: "Student", label: "Priya Gupta", email: "priya.gupta@university.edu", actualEmail: "student1@smartattend.edu", password: "Student@123456", color: "violet" },
 ];
 
 const colorClasses = {
-  cyan: "bg-cyan-950/40 border-cyan-800/50 hover:border-cyan-600/70 text-cyan-300",
-  green: "bg-green-950/40 border-green-800/50 hover:border-green-600/70 text-green-300",
-  violet: "bg-violet-950/40 border-violet-800/50 hover:border-violet-600/70 text-violet-300",
-  amber: "bg-amber-950/40 border-amber-800/50 hover:border-amber-600/70 text-amber-300",
+  cyan: "bg-slate-900/60 border-cyan-500/20 hover:border-cyan-500/50 text-cyan-400 hover:bg-cyan-950/20",
+  green: "bg-slate-900/60 border-emerald-500/20 hover:border-emerald-500/50 text-emerald-400 hover:bg-emerald-950/20",
+  violet: "bg-slate-900/60 border-violet-500/20 hover:border-violet-500/50 text-violet-400 hover:bg-violet-950/20",
 };
 
 const LoginPage = () => {
@@ -31,6 +31,7 @@ const LoginPage = () => {
   const { login, loginWithGoogle, isLoading, error, clearError, isAuthenticated } = useAuthStore();
   const [formData, setFormData] = useState({ email: "", password: "" });
   const [validationErrors, setValidationErrors] = useState({});
+  const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -74,8 +75,7 @@ const LoginPage = () => {
 
   const handleMockGoogleLogin = async (role) => {
     clearError();
-    const mockToken = `mock-google-token-${role.toLowerCase()}-${role.toLowerCase()}@smartattend.edu`;
-    const result = await loginWithGoogle(mockToken);
+    const result = await loginWithGoogle(`mock-google-token-${role.toLowerCase()}-${role.toLowerCase()}@smartattend.edu`);
     if (result.success) {
       const from = location.state?.from?.pathname || "/dashboard";
       navigate(from, { replace: true });
@@ -94,8 +94,16 @@ const LoginPage = () => {
     clearError();
 
     const errors = {};
-    if (!formData.email) errors.email = "Email is required";
-    if (!formData.password) errors.password = "Password is required";
+    if (!formData.email) {
+      errors.email = "Email address is required";
+    } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
+      errors.email = "Please enter a valid email address";
+    }
+    if (!formData.password) {
+      errors.password = "Password is required";
+    } else if (formData.password.length < 6) {
+      errors.password = "Password must be at least 6 characters";
+    }
 
     if (Object.keys(errors).length > 0) {
       setValidationErrors(errors);
@@ -112,15 +120,20 @@ const LoginPage = () => {
   const fillDemo = (account) => {
     clearError();
     setValidationErrors({});
-    setFormData({ email: account.email, password: account.password });
+    setFormData({ email: account.actualEmail, password: account.password });
   };
 
   return (
-    <div>
-      <Card className="w-full">
-        <CardHeader>
-          <CardTitle>Welcome Back</CardTitle>
-          <CardDescription>Sign in to your Smart Attendance System account</CardDescription>
+    <div className="max-w-md mx-auto py-8">
+      <Card className="w-full border-slate-800 bg-slate-900/60 backdrop-blur-md">
+        <CardHeader className="text-center pb-4">
+          <div className="flex justify-center mb-2">
+            <div className="w-12 h-12 bg-cyan-500/10 border border-cyan-500/30 rounded-xl flex items-center justify-center shadow-[0_0_20px_rgba(6,182,212,0.15)]">
+              <ShieldCheck className="w-7 h-7 text-cyan-400" />
+            </div>
+          </div>
+          <CardTitle className="text-2xl font-bold text-slate-100">Smart Attendance System</CardTitle>
+          <CardDescription className="text-slate-400 text-sm mt-1">Biometric Verification &amp; Geofencing</CardDescription>
         </CardHeader>
         <CardContent>
           {error && (
@@ -129,12 +142,12 @@ const LoginPage = () => {
             </Alert>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-5">
             <Input
               type="email"
               name="email"
-              label="Email"
-              placeholder="your.email@university.edu"
+              label="University Email"
+              placeholder="username@university.edu"
               value={formData.email}
               onChange={handleChange}
               error={validationErrors.email}
@@ -142,17 +155,31 @@ const LoginPage = () => {
               required
             />
 
-            <Input
-              type="password"
-              name="password"
-              label="Password"
-              placeholder="••••••••"
-              value={formData.password}
-              onChange={handleChange}
-              error={validationErrors.password}
-              disabled={isLoading}
-              required
-            />
+            <div className="mb-4 relative">
+              <label className="block text-sm font-medium text-slate-300 mb-2">
+                Password <span className="text-red-500">*</span>
+              </label>
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  name="password"
+                  placeholder="••••••••"
+                  value={formData.password}
+                  onChange={handleChange}
+                  disabled={isLoading}
+                  required
+                  className={`w-full px-4 py-2.5 pr-10 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 ${validationErrors.password ? "border-red-500" : ""}`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-200 transition-colors"
+                >
+                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                </button>
+              </div>
+              {validationErrors.password && <p className="text-sm text-red-500 mt-1">{validationErrors.password}</p>}
+            </div>
 
             <Button
               type="submit"
@@ -160,7 +187,7 @@ const LoginPage = () => {
               size="md"
               isLoading={isLoading}
               disabled={isLoading}
-              className="w-full"
+              className="w-full bg-cyan-500 text-slate-950 font-bold hover:bg-cyan-400"
             >
               Sign In
             </Button>
