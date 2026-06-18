@@ -49,7 +49,7 @@ const LoginPage = () => {
     script.onload = () => {
       if (window.google) {
         window.google.accounts.id.initialize({
-          client_id: "mock-google-client-id",
+          client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID || "mock-google-client-id",
           callback: handleGoogleCredentialResponse,
         });
         window.google.accounts.id.renderButton(
